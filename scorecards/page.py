@@ -1,0 +1,633 @@
+"""把 build.py 算好的結果排成一頁 .html。只排版，不算分。"""
+import json
+import re
+from html import escape
+from itertools import permutations
+from statistics import median
+
+import build as b
+
+TTM, PREV = b.TTM, b.PREV
+
+CSS = """
+:root{color-scheme:light dark;--bg:#e9eaec;--panel:#fff;--ink:#16181a;--ink2:#42484d;--ink3:#5d646a;--line:#d6d9dc;--track:#e2e4e7;--gray:#a7aeb4;--gray2:#737b81;--hot:#d9480f;--cool:#1f6fd0;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0d0e0f;--panel:#17191b;--ink:#f1f2f3;--ink2:#c6cbcf;--ink3:#9aa1a7;--line:#303438;--track:#2b2f33;--gray:#5d656b;--gray2:#8b9399;--hot:#e8692a;--cool:#3f93ee;--on:#0d0e0f}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:68px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-break:strict;overflow-wrap:anywhere}
+a{color:inherit;text-decoration-color:var(--gray);text-underline-offset:3px}
+a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:3px solid var(--cool);outline-offset:3px;border-radius:4px}
+p,ul,dl,dd,h1,h2,h3{margin:0}
+.nav{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.nav div{max-width:1120px;margin:auto;padding:0 20px;display:flex;align-items:center;gap:22px;height:52px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;font-size:15px}
+.nav b{font-size:16px}.nav a{text-decoration:none;opacity:.78}.nav a:hover{opacity:1}
+main{max-width:1120px;margin:0 auto;padding:20px 20px 64px;display:grid;gap:16px}
+section{background:var(--panel);border-radius:14px;padding:44px 48px;display:grid;gap:36px;min-width:0}
+section>*,.two>*{min-width:0}
+.name{font-size:15px;color:var(--ink3);font-weight:600}
+h1{font-size:42px;line-height:1.25;font-weight:700;text-wrap:balance}
+h2{font-size:29px;line-height:1.35;font-weight:700;text-wrap:balance}
+h3{font-size:18px;line-height:1.5;font-weight:700;margin-bottom:12px}
+.sub{font-size:15px;color:var(--ink3);line-height:1.65}
+.read{max-width:42em;text-wrap:pretty}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:36px 52px}
+sup{font-size:12.5px;line-height:0;margin-left:2px}sup a{text-decoration:none;color:var(--ink3);padding:4px 2px}sup a:hover{color:var(--ink);text-decoration:underline}
+.top{display:grid;grid-template-columns:auto 1fr;gap:20px 52px;align-items:start}
+.grade{display:grid;grid-template-columns:auto auto;gap:0 20px;align-items:center;justify-content:start}
+.grade .l{font-size:190px;line-height:.86;font-weight:700;letter-spacing:-.03em}
+.grade .n{font-size:58px;line-height:1.05;font-weight:700}.grade .n small{font-size:18px;font-weight:600;color:var(--ink3);margin-left:4px}
+.grade .t{font-size:19px;font-weight:700;line-height:1.45;max-width:9em}
+.lead{font-size:18.5px;line-height:1.85}
+.flag{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;background:color-mix(in srgb,var(--hot) 9%,var(--panel));border-radius:10px;padding:16px 20px}
+.flag i{width:12px;height:12px;border-radius:50%;background:var(--hot);margin-top:9px}
+.flag p{font-size:16px}
+.scale{padding-top:34px}
+.scale .bar{position:relative;display:flex;gap:2px;height:20px}
+.scale .bar span{background:var(--track)}.scale .bar span:first-child{border-radius:5px 0 0 5px}.scale .bar span:nth-child(5){border-radius:0 5px 5px 0}
+.scale .bar .on{background:var(--gray)}
+.scale .band{position:absolute;top:0;height:20px;background:var(--hot);opacity:.32}
+.scale .pin{position:absolute;top:-8px;width:4px;height:36px;margin-left:-2px;background:var(--hot);border-radius:2px;box-shadow:0 0 0 2px var(--panel)}
+.scale .pin b{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:16px}
+.scale .key{display:flex;gap:2px;margin-top:12px;font-size:14px;line-height:1.5;color:var(--ink3)}
+.scale .key>span{padding-right:8px}.scale .key .rg{white-space:nowrap}.scale .key b{color:var(--ink);font-size:16px;display:block}
+.side{display:flex;align-items:baseline;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.side h3{margin:0;font-size:20px}.side b{font-size:20px}
+.it{padding:16px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:4px 16px}
+.it b{font-size:17px}.it p{grid-column:1/-1;font-size:15.5px;line-height:1.65;color:var(--ink2)}
+.lv{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;white-space:nowrap}
+.lv i{display:flex;gap:2px}.lv i u{width:22px;height:10px;background:var(--track)}.lv i u:first-child{border-radius:3px 0 0 3px}.lv i u:last-child{border-radius:0 3px 3px 0}.lv i u.f{background:var(--ink)}
+.lv em{width:9px;height:9px;border-radius:50%;background:var(--hot)}
+.tag{display:inline-block;font-size:13.5px;line-height:1.4;color:var(--ink2);background:var(--track);border-radius:5px;padding:2px 8px;font-weight:500;white-space:nowrap;vertical-align:2px}
+.eq{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:12px 22px;align-items:center}
+.eq>span{font-size:30px;color:var(--ink3);text-align:center}
+.big{font-size:46px;font-weight:700;line-height:1.15}.big small{font-size:18px;font-weight:600;margin-left:4px}
+.eq p:not(.big),.fact p:not(.big){font-size:15.5px;line-height:1.6;color:var(--ink2)}
+.chart{position:relative}
+.cols{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.withref .cols{margin-right:92px}
+.col{display:block;text-align:center}
+.plot{position:relative;display:flex;justify-content:center;gap:2px}
+.plot .c{position:relative;width:24px;height:100%}.plot .c.s{width:17px}
+.plot .c i{position:absolute;left:0;right:0;border-radius:4px 4px 0 0;background:var(--fill,var(--ink))}
+.plot .c i.neg{border-radius:0 0 4px 4px}
+.plot .c b{position:absolute;left:50%;transform:translateX(-50%);font-size:15px;line-height:20px;white-space:nowrap}
+.withref .plot .c b{background:var(--panel);padding:0 3px;z-index:2}
+.plot .c.s b{transform:none;left:0}.plot .c.s:first-child b{left:auto;right:0}
+.col .x{display:block;font-size:14px;color:var(--ink3);border-top:1px solid var(--gray);padding-top:6px;line-height:1.35}
+.col:hover .plot i,.col:focus-visible .plot i,.hit:hover,.hit:focus-visible{filter:brightness(1.14)}
+.ref{position:absolute;left:0;right:0;border-top:1.5px dashed var(--ink2);z-index:1;pointer-events:none}
+.ref b{position:absolute;right:0;top:-3.1em;width:86px;font-size:14px;line-height:1.4;text-align:left;font-weight:600;color:var(--ink2)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px;color:var(--ink2);margin-bottom:10px;line-height:1.5}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.hb{display:grid;grid-template-columns:9em 1fr;gap:10px 16px;font-size:16px;align-items:center;line-height:1.4}
+.hb .r{position:relative;height:34px}
+.hb .r i{position:absolute;height:15px;border-radius:0 4px 4px 0}.hb .r i.neg{border-radius:4px 0 0 4px}
+.hb .r b{position:absolute;font-size:14px;line-height:15px;font-weight:600;white-space:nowrap}
+.hb .r::before{content:"";position:absolute;left:var(--z);top:-5px;bottom:-5px;border-left:1px solid var(--gray)}
+.seg{display:flex;gap:2px;height:28px}
+.seg span{border-radius:4px;font-size:15px;font-weight:700;line-height:28px;padding-left:9px;min-width:3px}
+.tbl{overflow-x:auto;margin:0 -4px;padding:0 4px}
+table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.55}
+th{text-align:left;font-weight:600;color:var(--ink3);font-size:14px;border-bottom:1.5px solid var(--ink);padding:8px 14px 8px 0;white-space:nowrap;vertical-align:bottom}
+td{padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.nums td:not(:first-child),.nums th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums td:first-child{white-space:nowrap}
+.nums tr.hl td{font-weight:700}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:28px 52px}
+.qa h3{margin-bottom:4px;font-size:17px}.qa p{font-size:16px;color:var(--ink2)}
+.type{font-size:23px;font-weight:700;line-height:1.5}
+.loop{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.loop span{border:1.5px solid var(--ink);border-radius:8px;padding:6px 14px}.loop i{font-style:normal;color:var(--ink3)}
+svg{display:block;width:100%;height:auto}svg text{font-family:inherit;fill:var(--ink)}
+.cause{display:grid;grid-template-columns:17.5em 1fr 6.5em 4.8em;gap:4px 24px;padding:16px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.cause .when{font-size:15px;color:var(--ink3);white-space:nowrap}
+.cause b{font-size:16.5px}.cause p{font-size:16px;color:var(--ink2)}
+.unk{padding:24px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1.25fr;gap:10px 44px;align-items:start}
+.unk:first-of-type{padding-top:0}.unk h3{margin:0 0 4px;font-size:19px}
+.div{position:relative;height:24px;margin:8px 4.4em 12px;background:linear-gradient(var(--gray),var(--gray)) var(--z) 0/1.5px 100% no-repeat}
+.div i{position:absolute;top:2px;height:20px}.div .lo{background:var(--hot);border-radius:4px 0 0 4px}.div .hi{background:var(--cool);border-radius:0 4px 4px 0}
+.div b{position:absolute;top:0;line-height:24px;font-size:16px;white-space:nowrap}
+.unk dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15.5px;line-height:1.65}.unk dt{color:var(--ink3);white-space:nowrap}.unk dd{color:var(--ink2)}
+.scn{display:grid;gap:22px;position:relative}
+.scn .row{display:grid;grid-template-columns:8.5em 1fr;gap:4px 18px;align-items:center}
+.scn .row>b{font-size:17px}.scn .row>b small{font-weight:500;color:var(--ink3);font-size:15px;margin-left:6px}
+.scn .r{position:relative;height:24px}.scn .r i{position:absolute;left:0;top:0;height:24px;border-radius:0 4px 4px 0}
+.scn .r b{position:absolute;line-height:24px;font-size:17px;white-space:nowrap;padding-left:10px}
+.scn .r u{position:absolute;top:-7px;bottom:-7px;border-left:1.5px dashed var(--ink2);z-index:1}
+.scn p{grid-column:2;font-size:15.5px;color:var(--ink2);line-height:1.6}
+.dots{position:relative;height:92px;margin:0 14px}
+.dots .ax{position:absolute;left:-14px;right:-14px;top:46px;border-top:1px solid var(--gray)}
+.dots i{position:absolute;top:40px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:var(--gray2);box-shadow:0 0 0 2px var(--panel)}
+.dots i.now{width:19px;height:19px;margin-left:-9.5px;top:37px;background:var(--hot)}
+.dots b{position:absolute;font-size:15px;line-height:1.4;white-space:nowrap;transform:translateX(-50%)}
+.dots u{position:absolute;top:28px;height:38px;border-left:1.5px dashed var(--ink2)}
+.mood{display:grid;gap:14px}.mood div{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center}
+.mood b{font-size:16px}.mood span{display:flex;gap:2px}.mood span i{font-style:normal;font-size:14.5px;padding:4px 14px;background:var(--track);color:var(--ink3)}
+.mood span i:first-child{border-radius:6px 0 0 6px}.mood span i:last-child{border-radius:0 6px 6px 0}.mood span i.on{background:var(--ink);color:var(--panel);font-weight:700}
+.try{background:var(--bg);border-radius:12px;padding:26px 30px;display:grid;gap:16px}
+.try input{width:100%;accent-color:var(--hot);height:28px;margin:0}
+.try output{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.try output b{display:block;font-size:30px;line-height:1.25;color:var(--ink)}.try output span{font-size:15px;color:var(--ink2);line-height:1.5}
+.try button{font:inherit;font-size:15px;color:var(--ink);background:none;border:1.5px solid var(--gray2);border-radius:8px;padding:5px 14px;cursor:pointer;justify-self:start}
+ul{padding-left:1.2em}li{margin:6px 0;font-size:16px;color:var(--ink2)}
+details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600;font-size:16px;padding:14px 0}details[open] summary{margin-bottom:4px}details>div{padding-bottom:20px}
+ol.src{padding-left:2em;margin:0}ol.src li{font-size:15.5px}
+.done{display:flex;flex-wrap:wrap;gap:8px}.done span{font-size:14.5px;border-radius:6px;padding:3px 11px;background:var(--track)}.done .no{background:none;box-shadow:inset 0 0 0 1.5px var(--hot)}
+.foot{font-size:14px;color:var(--ink3);line-height:1.7}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--panel);border-radius:8px;padding:8px 12px;font-size:14.5px;line-height:1.45;max-width:270px;opacity:0;transition:opacity .12s}
+#tip b{display:block;font-size:16px}
+.wide{display:block}
+@media(max-width:900px){
+.two,.qa{grid-template-columns:1fr}.top{grid-template-columns:1fr}.wide{display:none}
+section{padding:30px 22px;gap:30px}main{padding:12px 10px 40px;gap:10px}
+h1{font-size:30px}h2{font-size:24px}.grade .l{font-size:140px}
+.unk{grid-template-columns:1fr}.cause{grid-template-columns:auto 1fr}.cause b,.cause p{grid-column:1/-1}.scale .key .long{display:none}
+}
+@media(max-width:620px){
+.eq{grid-template-columns:1fr;gap:6px}.eq>span{text-align:left;font-size:24px;line-height:1.2}
+.grade .l{font-size:112px}.grade .n{font-size:46px}.lead{font-size:17.5px}
+.scn .row{grid-template-columns:1fr}.scn p{grid-column:1}.hb{grid-template-columns:6.6em 1fr;font-size:15px}
+.try{padding:20px 18px}.try output{grid-template-columns:1fr 1fr}.mood div{grid-template-columns:1fr}.mood span i{flex:1;text-align:center}
+.withref .cols{margin-right:70px}.ref b{width:66px;font-size:13px}.plot .c{width:20px}.plot .c.s{width:13px}.plot .c b{font-size:14px}.col .x{font-size:13px}
+.stack thead{display:none}.stack tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}.stack td[data-h]::before{content:attr(data-h) "："; color:var(--ink3)}
+}
+@media print{.nav,.try{display:none}body{background:#fff}section{break-inside:avoid;padding:20px 0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#tip{transition:none}}
+"""
+
+JS = """
+const tip=document.getElementById('tip');
+function show(e){const t=e.target.closest('[data-tip]');if(!t){tip.style.opacity=0;return}
+const [v,k]=t.dataset.tip.split('|');tip.replaceChildren(Object.assign(document.createElement('b'),{textContent:v}),document.createTextNode(k||''));
+const r=t.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';tip.style.top=(r.top-h-8>56?r.top-h-8:r.bottom+8)+'px';tip.style.opacity=1}
+['pointerover','focusin'].forEach(n=>document.addEventListener(n,show));document.addEventListener('scroll',()=>tip.style.opacity=0,{passive:true});
+const L=document.getElementById('ladder');if(L){const a=JSON.parse(L.textContent),s=document.getElementById('px'),z=s.value,
+q=i=>document.getElementById(i),f=()=>{const x=a[s.value];['p','t','g','m'].forEach((k,i)=>q('o'+k).textContent=x[i]);q('note').textContent=x[4];s.setAttribute('aria-valuetext',x[0]+'，'+x[1])};
+s.addEventListener('input',f);q('back').addEventListener('click',()=>{s.value=z;f()})}
+"""
+
+
+# ---------- 小工具 ----------
+def inl(s):
+    s = escape(b.clean(s))
+    s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<a href="\2">\1</a>', s)
+    s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
+    return re.sub(r" ?((?:\[\d+\])+)", lambda m: "<sup>" + "".join(f'<a href="#ref{n}" aria-label="來源 {n}">{n}</a>' for n in re.findall(r"\d+", m[1])) + "</sup>", s)
+
+
+def tip(v, k):
+    return f'tabindex="0" data-tip="{escape(v + "|" + k, quote=True)}"'
+
+
+def tag(s):
+    return f'<span class="tag">{escape(s)}</span>' if s else ""
+
+
+def head(d, sec, label=None):
+    find = d.doc.finding.get(sec) or sec
+    return f'<div><p class="name">{escape(label or sec)}</p><h2>{inl(find)}</h2></div>'
+
+
+def paras(block):
+    """小節裡的文字：- 開頭的變成清單，其他是段落。"""
+    out, li = [], []
+    for t in block["text"] + [None]:
+        if t and t.startswith("- "):
+            li.append(f"<li>{inl(t[2:])}</li>")
+            continue
+        if li:
+            out.append(f'<ul class="read">{"".join(li)}</ul>')
+            li = []
+        if t:
+            out.append(f'<p class="read">{inl(t)}</p>')
+    return "".join(out)
+
+
+def grid(rows, cls="", first=False):
+    """一般表格；窄螢幕時每一列變成一張卡片。"""
+    if not rows:
+        return ""
+    hs = list(rows[0])
+    body = "".join("<tr>" + "".join(f'<td{"" if i == 0 else f" data-h={chr(34)}{escape(h)}{chr(34)}"}>{inl(r[h])}</td>' for i, h in enumerate(hs)) + "</tr>" for r in rows)
+    return f'<div class="tbl"><table class="{cls}"><thead><tr>{"".join(f"<th>{escape(h)}</th>" for h in hs)}</tr></thead><tbody>{body}</tbody></table></div>'
+
+
+def fold(title, body):
+    return f"<details><summary>{escape(title)}</summary><div>{body}</div></details>"
+
+
+def columns(groups, h=190, ref=None):
+    """直條圖。groups：[(標籤, [(值, 顯示的字或空, 顏色, 提示標題, 提示說明)])]，同一個刻度，從 0 開始。"""
+    vals = [v[0] for _, g in groups for v in g if v[0] is not None]
+    top, low = max([0, *vals, ref[0] if ref else 0]), min([0, *vals])
+    k, up, dn = h / ((top - low) or 1), 26, 26 if low < 0 else 0
+    out = []
+    for lab, g in groups:
+        bars = []
+        for v, txt, color, tv, tk in g:
+            if v is None:
+                bars.append(f'<span class="c{" s" if len(g) > 1 else ""}"></span>')
+                continue
+            y0, hh = up + (top - max(v, 0)) * k, max(abs(v) * k, 1.5)
+            t = f'<b style="top:{y0 - 23 if v >= 0 else y0 + hh + 3:.0f}px">{escape(txt)}</b>' if txt else ""
+            bars.append(f'<span class="c{" s" if len(g) > 1 else ""}">{t}<i class="{"neg" if v < 0 else ""}" style="top:{y0:.1f}px;height:{hh:.1f}px;--fill:{color}"></i></span>')
+        t = "；".join(f"{x[3]} {x[4]}" for x in g if x[0] is not None)
+        first = next((x for x in g if x[0] is not None), None)
+        tt = tip(first[3], first[4]) if first and len(g) == 1 else tip(lab, t)
+        out.append(f'<div class="col" {tt}><span class="plot" style="height:{h + up + dn}px">{"".join(bars)}</span><span class="x">{escape(lab)}</span></div>')
+    r = f'<div class="ref" style="top:{up + (top - ref[0]) * k:.1f}px"><b>{escape(ref[1])}</b></div>' if ref else ""
+    return f'<div class="chart{" withref" if ref else ""}">{r}<div class="cols">{"".join(out)}</div></div>'
+
+
+def legend(items):
+    return '<div class="legend">' + "".join(f'<span><i style="background:{c}"></i>{escape(n)}</span>' for n, c in items) + "</div>"
+
+
+# ---------- 1 總分 ----------
+def sec_total(d, s, warn):
+    f, doc = d.doc.front, d.doc
+    lo, hi = b.summary_lines(d, s)
+    where = "・".join(escape(x) for x in dict.fromkeys((f.get("中文名"), f.get("公司"), f.get("代號"))) if x)
+    meta = "｜".join(x for x in (where, escape(f.get("產業", "")), escape(f["填寫日"]) + " 由 Agent 填，" + ("作者讀過" if f.get("status") == "read" else "作者還沒讀過") if f.get("填寫日") else "", "財報：" + escape(f["最近一季"]) if f.get("最近一季") else "") if x) or "還沒填公司資料"
+    grade = f'''<div class="grade"><span class="l">{s["grade"]}</span><div><p class="n">{s["total"]}<small>／100</small></p><p class="t">{escape(s["label"])}</p></div></div>'''
+    lead = "".join(f'<p class="lead read">{inl(t)}</p>' for t in doc.get("總分", "一段總結")["text"])
+    flags = "".join(f'<div class="flag"><i></i><p><b>紅旗：{escape(x["name"])}。</b>{"沒解除前，最高只到 C。" if s["grade"] != "–" else ""}{inl(x["why"])}</p></div>' for x in d.flags if x["on"])
+    z = [(35, "E"), (15, "D"), (15, "C"), (15, "B"), (20, "A")]
+    mean = {g[1]: g[2] for g in b.GRADES}
+    rng = {"E": "0–34", "D": "35–49", "C": "50–64", "B": "65–79", "A": "80–100"}
+    zones = "".join(f'<span style="flex:{w}" class="{"on" if g == s["grade"] else ""}"></span>' for w, g in z)
+    keys = "".join(f'<span style="flex:{w}"><b>{g}</b><span class="rg">{rng[g]}</span><br><span class="long">{escape(mean[g])}</span></span>' for w, g in z)
+    aria = f'總分 {s["total"]}，等級 {s["grade"]}，換幾個假設是 {lo} 到 {hi} 分'
+    scale = f'''<div class="scale" role="img" aria-label="{aria}"><div class="bar">{zones}<div class="band" style="left:{lo}%;width:{hi - lo}%"></div>
+<div class="pin" style="left:{s["total"]}%"><b>{s["total"]} 分</b></div></div><div class="key">{keys}</div></div>'''
+    down = [n for n, t in d.shake() if t["grade"] not in (s["grade"], "–")]
+    move = f'一次換一個假設，總分在 {lo} 到 {hi} 分之間。' + (f'會換等級的是：{"、".join(down)}。' if down else "等級都不會變。")
+    steps = d.ladder()
+    cheap = [r for r in steps if r["k"][0] > s["total"] and r["hi"] < (s["price"] or 0)]
+    if cheap:
+        best = cheap[-1]
+        move += f'只看股價的話，跌到 {best["hi"]:,.0f} 以下才會多拿分。'
+    sides = []
+    for side in ("公司", "價格"):
+        rows = []
+        for a in (x for x in s["items"] if x["side"] == side):
+            j = d.judge.get(a["name"])
+            who = "，".join(x for x in ("Agent 判斷", j.get("證據")) if x) if j and j.get("判定") else ""
+            fill = "".join(f'<u class="{"f" if a["pt"] > n else ""}"></u>' for n in (0, 5))
+            rows.append(f'<div class="it"><b>{escape(a["name"])}</b><span class="lv">{"<em></em>" if a["lev"] in (b.W, b.U) else ""}{a["lev"]} {a["pt"]}<i>{fill}</i></span><p>{inl(a["why"])} {tag(who)}</p></div>')
+        sides.append(f'<div><div class="side"><h3>{"公司好不好" if side == "公司" else "價格好不好"}</h3><b>{s["co"] if side == "公司" else s["pr"]}／50</b></div>{"".join(rows)}</div>')
+    unk = f'<p class="read">有 {s["unknown"]} 項看不出來，先算 0 分，補齊後最多再加 {s["unknown"] * 10} 分。</p>' if s["unknown"] else ""
+    return f'''<section id="s1"><div><p class="name">{meta}</p><h1>{inl(doc.finding.get("總分") or f.get("公司", ""))}</h1></div>
+<div class="top">{grade}<div>{lead}</div></div>{flags}{scale}<p class="sub read">{escape(move)}</p>{unk}<div class="two">{"".join(sides)}</div>
+<p class="sub read">每項強 10 分、普通 5 分、弱 0 分。等級說的是照現在的價格，值不值得花時間研究，不是買賣建議，也沒有回測過。</p></section>'''
+
+
+# ---------- 2 ROIC ----------
+def sec_roic(d):
+    u, g = d.u, d.g
+    cols = d.show
+    if not cols:
+        return f'<section id="s2">{head(d, "ROIC")}<p>還沒填財報數字。</p></section>'
+    last, first = cols[-1], cols[0]
+    keep = lambda c: d.nop[c] / g("營收", c) * 100
+    turn = lambda c: g("營收", c) / d.avg[c] if d.avg.get(c, 0) > 0 else None
+    eq = ""
+    if turn(last) and last in d.roic:
+        old = lambda t: f"{first} 是 {t}" if first != last and turn(first) and first in d.roic else ""
+        eq = f'''<div class="eq"><div><p>每收 100 元，稅後留下</p><p class="big">{keep(last):.0f}<small>元</small></p><p>{old(f"{keep(first):.0f} 元")}</p></div><span>×</span>
+<div><p>每 1 元資本，一年做</p><p class="big">{turn(last):.1f}<small>元生意</small></p><p>{old(f"{turn(first) or 0:.1f} 元")}</p></div><span>＝</span>
+<div><p>每投入 100 元，一年賺回（ROIC）</p><p class="big">{d.roic[last] * 100:,.0f}<small>元</small></p><p>{old(f"{d.roic.get(first, 0) * 100:,.0f} 元")}</p></div></div>'''
+    c1 = columns([(c, [(d.roic.get(c), b.pct(d.roic.get(c)), "var(--ink)", b.pct(d.roic.get(c)), f"{c} 的 ROIC")]) for c in cols], ref=(d.req, f"你要求的 {b.pct(d.req)}"))
+    c2 = columns([(c, [(d.nop[c], u.num(d.nop[c]).replace(" 億", "") if c == last else "", "var(--cool)", "分子", u(d.nop[c])),
+                       (d.avg.get(c), u.num(d.avg.get(c)).replace(" 億", "") if c == last else "", "var(--gray)", "分母", u(d.avg.get(c)))]) for c in cols])
+    inc = []
+    for t, i in ((f"增量：五年來（{d.fy[0]} 到 {d.fy[-1]}）" if d.fy else "", d.inc), ("增量：最近一年", d.inc1)):
+        if not i:
+            continue
+        big = f'<p class="big">{b.yuan(i["r"] * 100)}<small>元</small></p><p>每多投入 100 元，一年多賺的錢。多投入 {u(i["dc"])}，多賺 {u(i["dn"])}。</p>' if i["big"] and i["r"] is not None else \
+              f'<p class="big">{b.signed(i["up"])}</p><p>稅後營業利益的變化。投入資本只變動 {u(i["dc"])}，不到兩成，不算比例。</p>'
+        inc.append(f'<div class="fact"><h3>{escape(t)}</h3>{big}</div>')
+    parts = ""
+    names = [("應收帳款", 1), ("存貨", 1), ("廠房設備", 1), ("商譽和無形資產", 1), ("租賃資產", 1), ("應付帳款", -1)]
+    pair = [c for c in (PREV, TTM) if c in d.ic and c in d.core]
+    if pair:
+        rows = [(n, [g(n, c) * k for c in pair]) for n, k in names] + [("其他，加減後", [d.ic[c] - d.core[c] for c in pair])]
+        rows.sort(key=lambda r: -r[1][-1])
+        flat = [v for _, vs in rows for v in vs]
+        top, low = max([0, *flat]), min([0, *flat])
+        lo_pad, hi_pad = (14 if low < 0 else 0), 16
+        k = (100 - lo_pad - hi_pad) / ((top - low) or 1)
+        z = lo_pad - low * k
+        body = ""
+        for n, vs in rows:
+            bars = ""
+            for i, (c, v) in enumerate(zip(pair, vs)):
+                w, y, now = abs(v) * k, 17 * i if len(pair) > 1 else 9, c == TTM
+                x = z if v >= 0 else z - w
+                bars += f'<i class="{"neg" if v < 0 else ""}" style="left:{x:.2f}%;width:{w:.2f}%;top:{y}px;background:{"var(--ink)" if now else "var(--gray)"}"></i>'
+                if now:
+                    bars += f'<b style="top:{y}px;{f"left:calc({x + w:.2f}% + 7px)" if v >= 0 else f"right:calc({100 - x:.2f}% + 7px)"}">{u.num(v)}</b>'
+            t = "，".join(f"{c} {u(v)}" for c, v in zip(pair, vs))
+            body += f'<span>{escape(n)}</span><span class="r hit" style="--z:{z:.2f}%" {tip(n, t)}>{bars}</span>'
+        leg = legend([({PREV: f"{PREV}底", TTM: "現在"}[c], "var(--ink)" if c == TTM else "var(--gray)") for c in pair])
+        parts = f'<div><h3>分母裡有什麼：{u(d.ic[TTM])}</h3>{leg}<div class="hb">{body}</div></div>'
+    line = [("分子：稅後營業利益", [u.num(d.nop[c]) for c in cols]), ("分母：平均投入資本", [u.num(d.avg.get(c)) for c in cols]),
+            ("ROIC", [b.pct(d.roic.get(c)) for c in cols]), ("每收 100 元留下", [f"{keep(c):.0f} 元" for c in cols]),
+            ("每 1 元資本做", [f"{turn(c):.1f} 元" if turn(c) else "–" for c in cols])]
+    calc = '<div class="tbl"><table class="nums"><thead><tr><th></th>' + "".join(f"<th>{escape(c)}</th>" for c in cols) + "</tr></thead><tbody>" + \
+        "".join(f'<tr class="{"hl" if n == "ROIC" else ""}"><td>{n}</td>{"".join(f"<td>{v}</td>" for v in vs)}</tr>' for n, vs in line) + "</tbody></table></div>"
+    t = d.doc.get("ROIC", "原始數字")
+    raw = '<div class="tbl"><table class="nums"><thead><tr>' + "".join(f"<th>{escape(h)}</th>" for h in t["head"]) + "</tr></thead><tbody>" + \
+        "".join("<tr>" + "".join(f"<td>{escape(v)}</td>" for v in r.values()) + "</tr>" for r in t["rows"]) + "</tbody></table></div>"
+    note = paras(d.doc.get("ROIC", "看這些數字要知道"))
+    return f'''<section id="s2">{head(d, "ROIC", "ROIC：投入的錢賺回多少")}{eq}
+<div class="two"><div><h3>ROIC 每年的變化</h3>{c1}</div><div><h3>分子和分母（{u.num(1e10 / u.k)[-1:]}{u.cur}）</h3>{legend([("分子：稅後營業利益", "var(--cool)"), ("分母：平均投入資本", "var(--gray)")])}{c2}</div></div>
+<div class="two">{"".join(inc)}</div>{parts}<div><h3>看這些數字要知道</h3>{note}</div>
+<div>{fold("分子和分母每年的數字", calc)}{fold(f"原始數字（{d.doc.front.get('單位', '')}）", raw)}</div></section>'''
+
+
+# ---------- 3 商業本質 ----------
+def sec_biz(d):
+    doc, g, u = d.doc, d.g, d.u
+    rev, gp, rd, sg, ot, op = (g(k, TTM) for k in ("營收", "毛利", "研發", "銷售和管理", "其他營業費用", "營業利益"))
+    seg = ""
+    if None not in (rev, gp, rd, sg, op):
+        cost = [("成本", rev - gp, "var(--gray2)", "var(--panel)"), ("研發", rd, "var(--gray)", "var(--ink)"), ("銷售和管理", sg, "var(--track)", "var(--ink)"), ("其他費用", ot or 0, "var(--line)", "var(--ink)")]
+        if op >= 0:
+            cost.append(("營業利益", op, "var(--cool)", "var(--on)"))
+        cost = [c for c in cost if c[1] > 0]
+        tot = sum(c[1] for c in cost)
+        bars = "".join(f'<span class="hit" style="flex:{v / tot:.4f};background:{c};color:{t}" {tip(f"{v / rev * 100:.1f} 元", n)}>{f"{v / rev * 100:.0f}" if v / tot >= .05 else ""}</span>' for n, v, c, t in cost)
+        leg = legend([(n if v / tot >= .05 else f"{n} {v / rev * 100:.0f}", c) for n, v, c, _ in cost])
+        title = "每收 100 元，錢去了哪裡（近四季）" if op >= 0 else f"每收 100 元，要花掉 {tot / rev * 100:.0f} 元（近四季）"
+        seg = f'<div><h3>{title}</h3>{leg}<div class="seg">{bars}</div></div>'
+    qa = "".join(f'<div><h3>{escape(q)} {tag(e)}</h3><p>{inl(a) or "還沒查"}</p></div>' for q, a, e in ((list(r.values()) + ["", "", ""])[:3] for r in doc.get("商業本質", "問答")["rows"]))
+    rows = []
+    for r in doc.get("商業本質", "錢從哪個事業來")["rows"]:
+        v = list(r.values())
+        a, c = b.num(v[1]), b.num(v[2])
+        rows.append((v[0], a, c))
+    tot = sum(r[1] or 0 for r in rows)
+    biz = ""
+    if tot:
+        body = "".join(f"<tr><td>{escape(n)}</td><td>{u.num(a)}</td><td>{b.pct(a / tot) if a else '–'}</td><td>{u.num(c)}</td><td>{b.pct(c / a) if a and c is not None else '–'}</td></tr>" for n, a, c in rows)
+        biz = f'<div><h3>錢從哪個事業來（最近一季）</h3><div class="tbl"><table class="nums"><thead><tr><th>事業</th><th>營收</th><th>占比</th><th>營業利益</th><th>利益率</th></tr></thead><tbody>{body}</tbody></table></div></div>'
+    pr = doc.get("商業本質", "跟誰比")
+    peers = ""
+    if pr["rows"]:
+        out = []
+        for r in pr["rows"]:
+            r = dict(r)
+            v = b.num(r.get("營收"))
+            if v is not None:
+                r["營收"] = u.num(v)
+            out.append(r)
+        peers = f'<div><h3>跟誰比</h3>{grid(out, "stack")}<div class="sub" style="margin-top:10px">{paras(pr)}</div></div>'
+    kind = f'<div><h3>類型</h3><p class="type read">{escape(doc.front.get("類型", "還沒寫"))}</p></div>'
+    return f'<section id="s3">{head(d, "商業本質")}{kind}{seg}<div class="qa">{qa}</div>{biz}{peers}</section>'
+
+
+# ---------- 4 因果 ----------
+def order(causes, links):
+    """排一下上下順序，讓線盡量不要交叉。links：(原因, 推動) 的組合。"""
+    between = [(a, z) if a in causes else (z, a) for a, z in links if (a in causes) != (z in causes)]
+    inner = [(a, z) for a, z in links if a in causes and z in causes]
+
+    def cost(cs, ds):
+        i, j = {c: k for k, c in enumerate(cs)}, {x: k for k, x in enumerate(ds)}
+        e = [(i[a], j[z]) for a, z in between]
+        return sum((p[0] - q[0]) * (p[1] - q[1]) < 0 for n, p in enumerate(e) for q in e[n + 1:]) + .3 * sum(abs(i[a] - i[z]) for a, z in inner)
+
+    pool = list(permutations(causes)) if len(causes) <= 6 else [tuple(causes)]
+    return min(((cs, ds) for ds in permutations(b.DRIVERS) for cs in pool), key=lambda x: cost(*x))
+
+
+def graph(rows):
+    links = [(r.get("原因"), r.get("推動"), r.get("方向", ""), r.get("證據", "")) for r in rows]
+    causes = [c for c in dict.fromkeys(a for a, *_ in links) if c not in b.DRIVERS]
+    if not causes or any(z not in causes and z not in b.DRIVERS for _, z, *_ in links):
+        return ""
+    cs, ds = order(causes, [(a, z) for a, z, *_ in links])
+    n, W, bh = len(cs), 1024, 58
+    H = max(n * 86, 300)
+    pos = {c: (70, H * (i + .5) / n, 262) for i, c in enumerate(cs)}
+    pos.update({x: (548, H * (i + .5) / 3, 158) for i, x in enumerate(ds)})
+    pos["ROIC"] = (884, H / 2, 130)
+    links = links + [("營收", "ROIC", "＋", "算式"), ("營業利益率", "ROIC", "＋", "算式"), ("投入資本", "ROIC", "−", "算式")]
+    # 每條線接在方塊的哪一邊；同一邊有好幾條就錯開
+    ends, sides = {}, {}
+    for k, (a, z, *_) in enumerate(links):
+        xa, xz = pos[a][0], pos[z][0]
+        sa, sz = ("R", "L") if xa < xz else ("L", "R") if xa > xz else (("L", "L") if a in causes else ("R", "R"))
+        for box, sd, o in ((a, sa, z), (z, sz, a)):
+            sides.setdefault((box, sd), []).append((pos[o][1], k, box == a))
+    for (box, sd), xs in sides.items():
+        xs.sort()
+        for i, (_, k, start) in enumerate(xs):
+            x, y, w = pos[box]
+            ends[(k, start)] = (x + (w if sd == "R" else 0), y + (i - (len(xs) - 1) / 2) * 16, sd)
+    dash = {"代理變數": "9 6", "假設": "2 6"}
+    line, badge = [], []
+    for k, (a, z, sign, ev) in enumerate(links):
+        (x1, y1, s1), (x2, y2, s2) = ends[(k, True)], ends[(k, False)]
+        if s1 == s2:
+            c = -58 if s1 == "L" else 58
+            p = (x1, y1), (x1 + c, y1), (x2 + c, y2), (x2, y2)
+        else:
+            m = (x2 - x1) * .45
+            p = (x1, y1), (x1 + m, y1), (x2 - m, y2), (x2, y2)
+        q = lambda t: tuple((1 - t) ** 3 * p[0][i] + 3 * (1 - t) ** 2 * t * p[1][i] + 3 * (1 - t) * t * t * p[2][i] + t ** 3 * p[3][i] for i in (0, 1))
+        line.append(f'<path d="M{p[0][0]:.0f} {p[0][1]:.0f}C{p[1][0]:.0f} {p[1][1]:.0f} {p[2][0]:.0f} {p[2][1]:.0f} {p[3][0]:.0f} {p[3][1]:.0f}" fill="none" stroke="var(--gray2)" stroke-width="2"{f" stroke-dasharray={chr(34)}{dash[ev]}{chr(34)}" if ev in dash else ""} marker-end="url(#arr)"/>')
+        x, y = q(.5 if s1 == s2 else .3)
+        badge.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="12" fill="var(--panel)" stroke="var(--gray2)" stroke-width="1.5"/><text x="{x:.0f}" y="{y + 6:.0f}" font-size="18" font-weight="700" text-anchor="middle">{"−" if sign in ("−", "-", "－") else "+"}</text>')
+    box = []
+    for name, (x, y, w) in pos.items():
+        dark = name in b.DRIVERS or name == "ROIC"
+        parts = [name] if len(name) <= 14 else [name[:len(name) // 2], name[len(name) // 2:]]
+        t = "".join(f'<text x="{x + w / 2:.0f}" y="{y + 6 + (i - (len(parts) - 1) / 2) * 21:.0f}" font-size="17" font-weight="700" text-anchor="middle" style="fill:var(--{"panel" if dark else "ink"})">{escape(v)}</text>' for i, v in enumerate(parts))
+        box.append(f'<rect x="{x}" y="{y - bh / 2:.0f}" width="{w}" height="{bh}" rx="9" fill="var(--{"ink" if dark else "bg"})"/>{t}')
+    key = "".join(f'<g transform="translate({x} {H + 34})"><path d="M0 0H44" stroke="var(--gray2)" stroke-width="2"{f" stroke-dasharray={chr(34)}{v}{chr(34)}" if v else ""}/><text x="54" y="5" font-size="15">{t}</text></g>' for x, v, t in ((70, "", "直接證據"), (210, "9 6", "代理變數"), (350, "2 6", "假設")))
+    sign = f'<text x="500" y="{H + 39}" font-size="15">＋ 變多，後面跟著變多；− 變多，後面反而變少</text>'
+    return f'<div class="wide"><svg viewBox="0 0 {W} {H + 52}" role="img" aria-label="因果圖，內容和下面的清單相同"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--gray2)"/></marker></defs>{"".join(line + box + badge)}{key}{sign}</svg></div>'
+
+
+def loop(rows):
+    """找出第一個會自己繞回來的圈。"""
+    nxt = {}
+    for r in rows:
+        nxt.setdefault(r.get("原因"), []).append(r.get("推動"))
+
+    def walk(path):
+        for z in nxt.get(path[-1], []):
+            if z == path[0]:
+                return path
+            if z not in path:
+                got = walk(path + [z])
+                if got:
+                    return got
+        return None
+
+    return next((p for p in (walk([a]) for a in nxt) if p), None)
+
+
+def sec_cause(d):
+    rows = d.doc.get("因果")["rows"]
+    out = []
+    for r in rows:
+        neg = r.get("方向") in ("−", "-", "－")
+        out.append(f'<div class="cause"><b>{escape(r.get("原因", ""))} ↑ → {escape(r.get("推動", ""))} {"↓" if neg else "↑"}</b><p>{inl(r.get("為什麼", ""))}</p><span class="when">{escape(r.get("多久反映", ""))}{"後反映" if re.match(r"[0-9幾]", r.get("多久反映", "")) else ""}</span><span>{tag(r.get("證據"))}</span></div>')
+    lp = loop(rows)
+    ring = ""
+    if lp:
+        ring = "<div><h3>會自己加速的一圈</h3><div class=\"loop\">" + "<i>→</i>".join(f"<span>{escape(x)}</span>" for x in lp) + f"<i>→ 回到{escape(lp[0])}</i></div>" + f'<div style="margin-top:14px">{paras(d.doc.get("因果", "最重要的一圈"))}</div></div>'
+    return f'<section id="s4">{head(d, "因果")}{graph(rows)}<div>{"".join(out)}</div>{ring}</section>'
+
+
+# ---------- 5 看不準的地方 ----------
+def sec_unknown(d):
+    fs, u = d.factors(), d.u
+    lo = max([abs(f["lo"] or 0) for f in fs] + [.01])
+    hi = max([abs(f["hi"] or 0) for f in fs] + [.01])
+    k, z = 100 / (lo + hi), lo / (lo + hi) * 100
+    out = []
+    for f in fs:
+        bar = ""
+        if f["lo"] is not None or f["hi"] is not None:
+            for v, c in ((f["lo"], "lo"), (f["hi"], "hi")):
+                if v:
+                    w = abs(v) * k
+                    bar += f'<i class="{c}" style="{"right" if c == "lo" else "left"}:{100 - z if c == "lo" else z:.2f}%;width:{w:.2f}%"></i><b style="{"right" if c == "lo" else "left"}:calc({(100 - z if c == "lo" else z) + w:.2f}% + 8px)">{b.signed(v)}</b>'
+            bar = f'<div class="div hit" style="--z:{z:.2f}%" {tip(f"{b.signed(f["lo"])} 到 {b.signed(f["hi"])}", "五年後的價值，跟「中」情境比")}>{bar}</div>'
+        def amt(s, on=f["on"]):
+            v = b.num(s)
+            if v is None:
+                return "還沒寫"
+            if v == 0:
+                return "不變"
+            return u(v) if on == "一次性損失" else ("+" if v > 0 else "−") + (f"{abs(v):g} 點" if on == "營業利益率" else b.pct(abs(v)))
+        eff = f'{f["on"]}：往壞 {amt(f["bad"])}，往好 {amt(f["good"])}' if f["on"] else "還沒寫"
+        out.append(f'''<div class="unk"><div><h3>{escape(f["name"])}</h3>{tag(f["kind"])}{bar}</div>
+<dl><dt>為什麼看不準</dt><dd>{inl(f["why"])}</dd><dt>怎麼影響</dt><dd>{escape(eff)}</dd><dt>何時會知道</dt><dd>{inl(f["when"])}</dd></dl></div>''')
+    r = d.risk
+    score = "還算不出來" if r is None else f"不確定性 {r} 分（1 最好猜，4 最難猜）。五年內營業利益率從 {b.pct(d.m_lo)} 到 {b.pct(d.m_hi)}，差 {d.spread:.0f} 點。"
+    txt = paras(d.doc.get("看不準的地方"))
+    return f'''<section id="s5">{head(d, "看不準的地方")}<div class="read"><p>{score}下面的長條是：這件事變壞或變好，五年後的公司價值會比「中」情境差多少。</p><div class="sub" style="margin-top:8px">{txt}</div></div>
+<div>{legend([("往壞", "var(--hot)"), ("往好", "var(--cool)")])}{"".join(out)}</div></section>'''
+
+
+# ---------- 6 股價和市場 ----------
+def sec_price(d, s):
+    doc, u = d.doc, d.u
+    if not s["cap"]:
+        return f'<section id="s6">{head(d, "股價和市場")}<p>還沒填股價。</p></section>'
+    facts = [(f"{s['price']:,.2f}", f"股價，{doc.lookup('股價和市場', '市場資料', '股價') and next((list(r.values()) + ['', ''])[2] for r in doc.get('股價和市場', '市場資料')['rows'] if list(r.values())[0] == '股價')}"),
+             (u.num(s["cap"]), f"市值（{u.cur}）"), (u.num(s.get("ev")), "本業值多少：市值扣掉淨現金和持股")]
+    top = '<div class="two" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">' + "".join(f'<div class="fact"><p class="big" style="font-size:36px">{v}</p><p>{inl(t)}</p></div>' for v, t in facts) + "</div>"
+    # 同規模公司的歷史
+    base = ""
+    if s["odds"] is not None and s["implied"] is not None:
+        real = (s["implied"] - d.cpi) * 100
+        e = [-60] + b.EDGES + [60]
+        cut = [-60, -10, -5, 0, 5, 10, 15, 20, 60]
+        name = ["−10 以下", "−10 到 −5", "−5 到 0", "0 到 5", "5 到 10", "10 到 15", "15 到 20", "20 以上"]
+        tot, cols = sum(d.peer[2]), []
+        for lab, lo, hi in zip(name, cut, cut[1:]):
+            w = sum(x for x, a in zip(d.peer[2], e) if lo <= a < hi) / tot
+            p = min(100, max(0, (real - lo) / (hi - lo) * 100))
+            fill = "var(--cool)" if p <= 0 else "var(--gray)" if p >= 100 or s["odds"] <= 0 else f"linear-gradient(90deg,var(--gray) {p:.0f}%,var(--cool) {p:.0f}%)"
+            cols.append((lab, [(w, b.pct(w) if w >= .005 else "0%", fill, b.pct(w, 1), f"十年平均每年成長 {lab}% 的公司")]))
+        real_txt = "" if s["implied"] >= .8 else f"，扣掉通膨是 {b.pct(s['implied'] - d.cpi, 1)}"
+        base = f'''<div><h3>要賺到 {b.pct(d.req)}，公司得做到多少</h3><p class="read">本業利益十年平均每年要成長 <b>{b.rate(s["implied"])}</b>{real_txt}。歷史上，{d.peer[1]}的公司，<b>{b.few(s["odds"]).strip()}</b>十年平均長得這麼快。</p>
+<div style="margin-top:18px">{legend([("做到過", "var(--cool)"), ("沒做到", "var(--gray)")])}{columns(cols, 150)}<p class="sub" style="margin-top:8px">橫軸：十年平均每年營收成長幾 %，扣掉通膨。營業利益率用 {b.pct(s["base_margin"])} 起算；如果守得住近四季的 {b.pct(d.mar[TTM])}，每年要成長 {b.rate(s["implied_now"])}。</p></div></div>'''
+    # 三種情境
+    scn = ""
+    if s["scen"]:
+        need = 100 * (1 + d.req) ** 5
+        top_v = max([x["hundred"] for x in s["scen"]] + [need]) * 1.16
+        rows = "".join(f'''<div class="row"><b>{escape(x["name"])}<small>{b.pct(x["p"])} 機率</small></b><div class="r hit" {tip(f"{x['hundred']:.0f} 元", f"每年 {b.signed(x['ret'], 1)}")}><i style="width:{x["hundred"] / top_v * 100:.1f}%;background:{"var(--hot)" if x["hundred"] < 100 else "var(--gray)" if x["hundred"] < need else "var(--cool)"}"></i><u style="left:{100 / top_v * 100:.1f}%"></u><u style="left:{need / top_v * 100:.1f}%"></u><b style="left:{x["hundred"] / top_v * 100:.1f}%">{x["hundred"]:.0f} 元</b></div>
+<p>{inl(x["why"])}。營收 {u(x["rev"])}，營業利益率 {b.pct(x["mar"])}，本業稅後利益的 {x["mult"]:g} 倍{f"，一次性損失 {u(x['loss'])}" if x["loss"] else ""}。</p></div>''' for x in s["scen"])
+        avg = f"照機率加權，每年約賺 {b.pct(s['ret'], 1)}。" if s["ret"] is not None else ""
+        scn = f'<div><h3>現在放 100 元，五年後變成多少</h3><p class="read" style="margin-bottom:18px">{avg}第一條虛線是本金 100 元，第二條是每年賺 {b.pct(d.req)} 該有的 {need:.0f} 元。</p><div class="scn">{rows}</div></div>'
+    # 跟自己比
+    h = d.h_rev if s["mult_use"] == "營收" else d.h_op
+    mult = ""
+    if s["mult"] and h:
+        m, top_v = median(h), max(h + [s["mult"]]) * 1.08
+        x = lambda v: v / top_v * 100
+        dots = "".join(f'<i class="hit" style="left:{x(v):.1f}%" {tip(f"{v:.1f} 倍", "過去的年底")}></i>' for v in h)
+        mult = f'''<div><h3>比自己平常貴嗎</h3><p class="read">整家公司現在值{s["mult_use"]}的幾倍，跟過去五個年底比。</p><div class="dots"><span class="ax"></span>{dots}<u style="left:{x(m):.1f}%"></u><i class="now hit" style="left:{x(s["mult"]):.1f}%" {tip(f"{s['mult']:.1f} 倍", "現在")}></i>
+<b style="left:{min(86, max(14, x(s["mult"]))):.1f}%;top:2px">現在 {s["mult"]:.1f} 倍</b><b style="left:{min(82, max(18, x(m))):.1f}%;top:70px">五年中位數 {m:.1f} 倍</b></div></div>'''
+    mood = ""
+    if s["sig"]:
+        def one(name, v, state, rule):
+            i = "".join(f'<i class="{"on" if k == state else ""}">{k}</i>' for k in ("冷", "普通", "熱"))
+            return f'<div><b>{name} {v}</b><span>{i}</span><small class="sub" style="grid-column:1/-1">{rule}</small></div>'
+        r = []
+        if d.hi52:
+            v = s["price"] / max(d.hi52, s["price"]) - 1
+            r.append(one("離一年高點", b.pct(v), "熱" if v >= -.10 else "冷" if v <= -.30 else "普通", "跌 30% 以上算冷，10% 以內算熱"))
+        if d.chg is not None:
+            r.append(one("過去一年", b.signed(d.chg), "熱" if d.chg >= .5 else "冷" if d.chg <= -.2 else "普通", "跌 20% 以上算冷，漲 50% 以上算熱"))
+        if d.buy is not None:
+            r.append(one("分析師建議買進", b.pct(d.buy), "熱" if d.buy >= .8 else "冷" if d.buy <= .4 else "普通", "40% 以下算冷，80% 以上算熱"))
+        mood = f'<div><h3>市場情緒：越冷分數越高</h3><div class="mood">{"".join(r)}</div></div>'
+    # 換股價試算
+    js, opt = "", []
+    for i, t in d.steps():
+        p = d.price * i / 100
+        opt.append([f"{p:,.0f}", f"{t['total']} 分，{t['grade']}", b.rate(t["implied"]), b.pct(t["ret"], 1), "有紅旗，最高只到 C。" if t["red"] else ""])
+    data = json.dumps(opt, ensure_ascii=False).replace("</", "<\\/")
+    now = opt[70]
+    js = f'''<div class="try"><div><h3 style="margin:0">如果股價變成別的數字</h3><p class="sub">只換股價，其他假設不動。<span id="note">{now[4]}</span></p></div><input id="px" type="range" min="0" max="{len(opt) - 1}" value="70" aria-label="股價">
+<output for="px"><span><b id="op">{now[0]}</b>股價</span><span><b id="ot">{now[1]}</b>總分和等級</span><span><b id="og">{now[2]}</b>本業利益每年要成長</span><span><b id="om">{now[3]}</b>三種情境加權，每年賺</span></output><button id="back" type="button">回到現在的股價</button></div><script type="application/json" id="ladder">{data}</script>'''
+    think = doc.get("股價和市場", "市場現在在想什麼")
+    think = f'<div><h3>市場現在在想什麼</h3>{paras(think)}</div>' if think["text"] else ""
+    lad = '<div class="tbl"><table class="nums"><thead><tr><th>股價</th><th>總分</th><th>等級</th></tr></thead><tbody>' + "".join(f'<tr class="{"hl" if r["lo"] <= d.price <= r["hi"] else ""}"><td>{r["lo"]:,.0f} 到 {r["hi"]:,.0f}</td><td>{r["k"][0]}</td><td>{r["k"][1]}</td></tr>' for r in d.ladder()) + "</tbody></table></div>"
+    more = fold("市場資料", grid(doc.get("股價和市場", "市場資料")["rows"], "stack")) + fold("假設", grid(doc.get("股價和市場", "假設")["rows"], "stack")) + fold("各個股價的總分", lad)
+    return f'<section id="s6">{head(d, "股價和市場")}{top}{base}{scn}<div class="two">{mult}{mood}</div>{think}{js}<div>{more}</div></section>'
+
+
+# ---------- 7 到 9 ----------
+def sec_rest(d, s, err, warn, name, sig):
+    doc = d.doc
+    watch = f'<section id="s7">{head(d, "接下來看什麼")}{grid(doc.get("接下來看什麼")["rows"], "stack")}</section>'
+    mine = "".join(f'<div><h3>{escape(q)}</h3><p>{inl(a) or "還沒寫"}</p></div>' for q, a in ((list(r.values()) + [""])[:2] for r in doc.get("你的看法")["rows"]))
+    mine = f'<section id="s8">{head(d, "你的看法", "你的看法")}<div class="qa">{mine}</div><p class="sub">寫在 {escape(name)} 的第 8 節，再跑一次 build.py，這裡就會更新。</p></section>'
+    src = "".join(f'<li id="ref{m[1]}" value="{m[1]}">{inl(m[2])}</li>' for m in (re.match(r"(\d+)\. *(.*)", t) for t in doc.get("來源")["text"]) if m)
+    fill = b.needs(d)
+    ok = sum(x[1] for x in fill)
+    chips = "".join(f'<span class="{"" if v else "no"}">{escape(n)}{"" if v else "：還缺"}</span>' for n, v in fill)
+    notes = "".join(f"<li>{escape(k)}：{escape(x)}</li>" for k, xs in (("要改", err), ("注意", warn)) for x in xs)
+    rule = grid([{"項目": a["name"], "怎麼算": r} for a, r in zip(s["items"], RULES)], "stack")
+    return watch + mine + f'''<section id="s9">{head(d, "來源")}<ol class="src">{src}</ol>
+<div><h3>該寫的有沒有寫：{ok}／{len(fill)}</h3><p class="sub" style="margin-bottom:12px">只看有沒有寫，不看寫得好不好。</p><div class="done">{chips}</div>{f"<ul>{notes}</ul>" if notes else ""}</div>
+<div>{fold("十項怎麼算", rule)}</div><p class="foot">這一頁由 {escape(name)} 產生，內容指紋 {sig}。要改請改 {escape(name)}，不要改這一頁。</p></section>'''
+
+
+RULES = [
+    f"五年 ROIC 的中位數。{b.ROIC_HI:.0%} 以上強，{b.ROIC_MID:.0%} 以上普通。",
+    "五年多賺的稅後營業利益 ÷ 多投入的資本，門檻同上。資本沒增加兩成，就看利益有沒有成長兩成。",
+    "人判斷，要附數字。別人想搶也搶不走是強，正在被搶是弱。",
+    "人判斷，要附數字。有內控、重編或重大調查的紅旗，直接算弱；五年股數變多，最高只到普通。",
+    f"五年營業利益率最高和最低差幾點。{b.SPREAD[0][0]} 點內強，{b.SPREAD[-1][0]} 點內普通，再多是弱。",
+    f"要賺到你要求的報酬，本業利益十年每年得成長多少，再查同規模公司多少比例做到過。新投入的錢能賺多少，照不含商譽的 ROIC 算。{b.ODDS_HI:.0%} 以上強，{b.ODDS_MID:.0%} 以上普通。",
+    f"三種情境照機率加權，五年後的投入資本不含商譽。每年比你要求的多 {b.RETURN_EXTRA * 100:.0f} 點是強，達到要求是普通。",
+    f"壞情境五年後。沒虧是強，虧 {-b.LOSS_MID:.0%} 以內普通，再多是弱。",
+    f"現在的倍數 ÷ 自己五年中位數。{b.MULT_LO:g} 以下強，{b.MULT_HI:g} 以下普通。最難預測的公司用營收倍數，其他用營業利益倍數。",
+    "離高點多遠、一年漲跌、分析師建議買進的比例。兩個偏冷是強，兩個太熱是弱。",
+]
+
+
+def render(d, s, err, warn, name, sig):
+    f = d.doc.front
+    title = f"{f.get('中文名') or ''} {f.get('公司') or name}".strip()
+    nav = "".join(f'<a href="#s{i}">{t}</a>' for i, t in ((2, "ROIC"), (3, "商業本質"), (4, "因果"), (5, "看不準的地方"), (6, "股價和市場"), (7, "接下來看什麼"), (8, "你的看法"), (9, "來源")))
+    body = sec_total(d, s, warn) + sec_roic(d) + sec_biz(d) + sec_cause(d) + sec_unknown(d) + sec_price(d, s) + sec_rest(d, s, err, warn, name, sig)
+    return f'''<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>{escape(title)} 評分表</title><style>{CSS}</style></head><body>
+<nav class="nav" aria-label="章節"><div><a href="index.html">← 全部公司</a><a href="#s1" style="opacity:1"><b>{escape(f.get("公司") or name)}　{s["grade"]}　{s["total"]} 分</b></a>{nav}</div></nav>
+<main>{body}</main><div id="tip" role="status"></div><script>{JS}</script></body></html>
+'''
