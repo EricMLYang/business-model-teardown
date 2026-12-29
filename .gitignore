@@ -1,0 +1,10 @@
+# 只留在本機
+.internal/
+drafts/
+CLAUDE.local.md
+.claude/settings.local.json
+
+# 系統與暫存
+__pycache__/
+.DS_Store
+Thumbs.db

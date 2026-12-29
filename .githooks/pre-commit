@@ -1,0 +1,10 @@
+#!/bin/sh
+# commit 前的檢查，內容在 scripts/precommit.py。
+# 啟用（每台電腦做一次）：git config core.hooksPath .githooks
+for p in python3 python py; do
+  if command -v "$p" >/dev/null 2>&1 && "$p" -c 'import sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1; then
+    exec "$p" scripts/precommit.py
+  fi
+done
+echo "擋下 commit：找不到 Python 3.8 以上，檢查沒有跑。" >&2
+exit 1
