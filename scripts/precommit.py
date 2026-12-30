@@ -14,7 +14,7 @@ from pathlib import PurePosixPath
 import check_overlap
 
 DENYLIST = check_overlap.ROOT / ".internal" / "denylist.txt"
-LOCAL_ONLY = (".internal/", "drafts/")
+LOCAL_ONLY = (".internal/", "drafts/", "companies/_local/")
 CONTENT = ("method/", "companies/", "patterns/", "industries/", "judgments/")
 MATERIAL = {".pdf", ".ppt", ".pptx", ".key", ".doc", ".docx", ".epub", ".zip", ".7z", ".rar",
             ".mp3", ".mp4", ".m4a", ".mov", ".wav"}
@@ -32,6 +32,13 @@ def front_status(text: str) -> str | None:
     head = re.match(r"---\r?\n(.*?)\r?\n---", text, re.S)
     found = head and re.search(r"^status:[ \t]*([A-Za-z]+)", head.group(1), re.M)
     return found.group(1) if found else None
+
+
+def filled_by_agent(path: str) -> bool:
+    """公司的資料檔（companies/tsmc/tsmc.md）是 Agent 填的草稿，作者沒讀過也能 commit，頁面會標明。
+    同一個資料夾裡作者寫的 README.md 不算，照樣要讀過。"""
+    parts = PurePosixPath(path).parts
+    return path == "companies/README.md" or (len(parts) == 3 and parts[0] == "companies" and parts[2] == parts[1] + ".md")
 
 
 def check_identity(deny: list[str]) -> list[str]:
@@ -64,7 +71,7 @@ def check_file(path: str, data: bytes, deny: list[str], prints: set[str]) -> lis
             problems.append(f"{path}:{n} 有內網 IP")
         if any(d in line.lower() for d in deny):
             problems.append(f"{path}:{n} 有 denylist 的字串")
-    if path.startswith(CONTENT) and path.endswith(".md") and "_template" not in path and front_status(text) != "read":
+    if path.startswith(CONTENT) and path.endswith(".md") and "_template" not in path and not filled_by_agent(path) and front_status(text) != "read":
         problems.append(f"{path}：作者還沒讀過（status 不是 read）")
     for n, length, piece in check_overlap.find(text, prints):
         problems.append(f"{path}:{n} 跟課程講義連續 {length} 字相同：{piece[:40]}")

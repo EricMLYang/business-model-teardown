@@ -1,6 +1,7 @@
 # 只留在本機
 .internal/
 drafts/
+companies/_local/
 CLAUDE.local.md
 .claude/settings.local.json
 

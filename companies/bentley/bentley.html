@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Bentley Systems 公司頁</title><style>
+:root{color-scheme:light dark;--bg:#e9eaec;--panel:#fff;--ink:#16181a;--ink2:#42484d;--ink3:#5d646a;--line:#d6d9dc;--track:#e2e4e7;--gray:#a7aeb4;--gray2:#737b81;--hot:#d9480f;--cool:#1f6fd0;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0d0e0f;--panel:#17191b;--ink:#f1f2f3;--ink2:#c6cbcf;--ink3:#9aa1a7;--line:#303438;--track:#2b2f33;--gray:#5d656b;--gray2:#8b9399;--hot:#e8692a;--cool:#3f93ee;--on:#0d0e0f}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:68px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-break:strict;overflow-wrap:anywhere}
+a{color:inherit;text-decoration-color:var(--gray);text-underline-offset:3px}
+a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:3px solid var(--cool);outline-offset:3px;border-radius:4px}
+p,ul,dl,dd,h1,h2,h3{margin:0}
+.nav{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.nav div{max-width:1120px;margin:auto;padding:0 20px;display:flex;align-items:center;gap:22px;height:52px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;font-size:15px}
+.nav b{font-size:16px}.nav a{text-decoration:none;opacity:.78}.nav a:hover{opacity:1}
+main{max-width:1120px;margin:0 auto;padding:20px 20px 64px;display:grid;gap:16px}
+section{background:var(--panel);border-radius:14px;padding:44px 48px;display:grid;gap:36px;min-width:0}
+section>*,.two>*{min-width:0}
+.name{font-size:15px;color:var(--ink3);font-weight:600}
+h1{font-size:42px;line-height:1.25;font-weight:700;text-wrap:balance}
+h2{font-size:29px;line-height:1.35;font-weight:700;text-wrap:balance}
+h3{font-size:18px;line-height:1.5;font-weight:700;margin-bottom:12px}
+.sub{font-size:15px;color:var(--ink3);line-height:1.65}
+.read{max-width:42em;text-wrap:pretty}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:36px 52px}
+sup{font-size:12.5px;line-height:0;margin-left:2px}sup a{text-decoration:none;color:var(--ink3);padding:4px 2px}sup a:hover{color:var(--ink);text-decoration:underline}
+.top{display:grid;grid-template-columns:auto 1fr;gap:20px 52px;align-items:start}
+.grade{display:grid;grid-template-columns:auto auto;gap:0 20px;align-items:center;justify-content:start}
+.grade .l{font-size:190px;line-height:.86;font-weight:700;letter-spacing:-.03em}
+.grade .n{font-size:58px;line-height:1.05;font-weight:700}.grade .n small{font-size:18px;font-weight:600;color:var(--ink3);margin-left:4px}
+.grade .t{font-size:19px;font-weight:700;line-height:1.45;max-width:9em}
+.lead{font-size:18.5px;line-height:1.85}
+.flag{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;background:color-mix(in srgb,var(--hot) 9%,var(--panel));border-radius:10px;padding:16px 20px}
+.flag i{width:12px;height:12px;border-radius:50%;background:var(--hot);margin-top:9px}
+.flag p{font-size:16px}
+.scale{padding-top:34px}
+.scale .bar{position:relative;display:flex;gap:2px;height:20px}
+.scale .bar span{background:var(--track)}.scale .bar span:first-child{border-radius:5px 0 0 5px}.scale .bar span:nth-child(5){border-radius:0 5px 5px 0}
+.scale .bar .on{background:var(--gray)}
+.scale .band{position:absolute;top:0;height:20px;background:var(--hot);opacity:.32}
+.scale .pin{position:absolute;top:-8px;width:4px;height:36px;margin-left:-2px;background:var(--hot);border-radius:2px;box-shadow:0 0 0 2px var(--panel)}
+.scale .pin b{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:16px}
+.scale .key{display:flex;gap:2px;margin-top:12px;font-size:14px;line-height:1.5;color:var(--ink3)}
+.scale .key>span{padding-right:8px}.scale .key .rg{white-space:nowrap}.scale .key b{color:var(--ink);font-size:16px;display:block}
+.side{display:flex;align-items:baseline;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.side h3{margin:0;font-size:20px}.side b{font-size:20px}
+.it{padding:16px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:4px 16px}
+.it b{font-size:17px}.it p{grid-column:1/-1;font-size:15.5px;line-height:1.65;color:var(--ink2)}
+.lv{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;white-space:nowrap}
+.lv i{display:flex;gap:2px}.lv i u{width:22px;height:10px;background:var(--track)}.lv i u:first-child{border-radius:3px 0 0 3px}.lv i u:last-child{border-radius:0 3px 3px 0}.lv i u.f{background:var(--ink)}
+.lv em{width:9px;height:9px;border-radius:50%;background:var(--hot)}
+.tag{display:inline-block;font-size:13.5px;line-height:1.4;color:var(--ink2);background:var(--track);border-radius:5px;padding:2px 8px;font-weight:500;white-space:nowrap;vertical-align:2px}
+.eq{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:12px 22px;align-items:center}
+.eq>span{font-size:30px;color:var(--ink3);text-align:center}
+.big{font-size:46px;font-weight:700;line-height:1.15}.big small{font-size:18px;font-weight:600;margin-left:4px}
+.eq p:not(.big),.fact p:not(.big){font-size:15.5px;line-height:1.6;color:var(--ink2)}
+.chart{position:relative}
+.cols{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.withref .cols{margin-right:92px}
+.col{display:block;text-align:center}
+.plot{position:relative;display:flex;justify-content:center;gap:2px}
+.plot .c{position:relative;width:24px;height:100%}.plot .c.s{width:17px}
+.plot .c i{position:absolute;left:0;right:0;border-radius:4px 4px 0 0;background:var(--fill,var(--ink))}
+.plot .c i.neg{border-radius:0 0 4px 4px}
+.plot .c b{position:absolute;left:50%;transform:translateX(-50%);font-size:15px;line-height:20px;white-space:nowrap}
+.withref .plot .c b{background:var(--panel);padding:0 3px;z-index:2}
+.plot .c.s b{transform:none;left:0}.plot .c.s:first-child b{left:auto;right:0}
+.col .x{display:block;font-size:14px;color:var(--ink3);border-top:1px solid var(--gray);padding-top:6px;line-height:1.35}
+.col:hover .plot i,.col:focus-visible .plot i,.hit:hover,.hit:focus-visible{filter:brightness(1.14)}
+.ref{position:absolute;left:0;right:0;border-top:1.5px dashed var(--ink2);z-index:1;pointer-events:none}
+.ref b{position:absolute;right:0;top:-3.1em;width:86px;font-size:14px;line-height:1.4;text-align:left;font-weight:600;color:var(--ink2)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px;color:var(--ink2);margin-bottom:10px;line-height:1.5}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.hb{display:grid;grid-template-columns:9em 1fr;gap:10px 16px;font-size:16px;align-items:center;line-height:1.4}
+.hb .r{position:relative;height:34px}
+.hb .r i{position:absolute;height:15px;border-radius:0 4px 4px 0}.hb .r i.neg{border-radius:4px 0 0 4px}
+.hb .r b{position:absolute;font-size:14px;line-height:15px;font-weight:600;white-space:nowrap}
+.hb .r::before{content:"";position:absolute;left:var(--z);top:-5px;bottom:-5px;border-left:1px solid var(--gray)}
+.seg{display:flex;gap:2px;height:28px}
+.seg span{border-radius:4px;font-size:15px;font-weight:700;line-height:28px;padding-left:9px;min-width:3px}
+.tbl{overflow-x:auto;margin:0 -4px;padding:0 4px}
+table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.55}
+th{text-align:left;font-weight:600;color:var(--ink3);font-size:14px;border-bottom:1.5px solid var(--ink);padding:8px 14px 8px 0;white-space:nowrap;vertical-align:bottom}
+td{padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.nums td:not(:first-child),.nums th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums td:first-child{white-space:nowrap}
+.nums tr.hl td{font-weight:700}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:28px 52px}
+.qa h3{margin-bottom:4px;font-size:17px}.qa p{font-size:16px;color:var(--ink2)}
+.type{font-size:23px;font-weight:700;line-height:1.5}
+.loop{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.loop span{border:1.5px solid var(--ink);border-radius:8px;padding:6px 14px}.loop i{font-style:normal;color:var(--ink3)}
+svg{display:block;width:100%;height:auto}svg text{font-family:inherit;fill:var(--ink)}
+.cause{display:grid;grid-template-columns:17.5em 1fr 6.5em 4.8em;gap:4px 24px;padding:16px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.cause .when{font-size:15px;color:var(--ink3);white-space:nowrap}
+.cause b{font-size:16.5px}.cause p{font-size:16px;color:var(--ink2)}
+.unk{padding:24px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1.25fr;gap:10px 44px;align-items:start}
+.unk:first-of-type{padding-top:0}.unk h3{margin:0 0 4px;font-size:19px}
+.div{position:relative;height:24px;margin:8px 4.4em 12px;background:linear-gradient(var(--gray),var(--gray)) var(--z) 0/1.5px 100% no-repeat}
+.div i{position:absolute;top:2px;height:20px}.div .lo{background:var(--hot);border-radius:4px 0 0 4px}.div .hi{background:var(--cool);border-radius:0 4px 4px 0}
+.div b{position:absolute;top:0;line-height:24px;font-size:16px;white-space:nowrap}
+.unk dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15.5px;line-height:1.65}.unk dt{color:var(--ink3);white-space:nowrap}.unk dd{color:var(--ink2)}
+.scn{display:grid;gap:22px;position:relative}
+.scn .row{display:grid;grid-template-columns:8.5em 1fr;gap:4px 18px;align-items:center}
+.scn .row>b{font-size:17px}.scn .row>b small{font-weight:500;color:var(--ink3);font-size:15px;margin-left:6px}
+.scn .r{position:relative;height:24px}.scn .r i{position:absolute;left:0;top:0;height:24px;border-radius:0 4px 4px 0}
+.scn .r b{position:absolute;line-height:24px;font-size:17px;white-space:nowrap;padding-left:10px}
+.scn .r u{position:absolute;top:-7px;bottom:-7px;border-left:1.5px dashed var(--ink2);z-index:1}
+.scn p{grid-column:2;font-size:15.5px;color:var(--ink2);line-height:1.6}
+.dots{position:relative;height:92px;margin:0 14px}
+.dots .ax{position:absolute;left:-14px;right:-14px;top:46px;border-top:1px solid var(--gray)}
+.dots i{position:absolute;top:40px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:var(--gray2);box-shadow:0 0 0 2px var(--panel)}
+.dots i.now{width:19px;height:19px;margin-left:-9.5px;top:37px;background:var(--hot)}
+.dots b{position:absolute;font-size:15px;line-height:1.4;white-space:nowrap;transform:translateX(-50%)}
+.dots u{position:absolute;top:28px;height:38px;border-left:1.5px dashed var(--ink2)}
+.mood{display:grid;gap:14px}.mood div{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center}
+.mood b{font-size:16px}.mood span{display:flex;gap:2px}.mood span i{font-style:normal;font-size:14.5px;padding:4px 14px;background:var(--track);color:var(--ink3)}
+.mood span i:first-child{border-radius:6px 0 0 6px}.mood span i:last-child{border-radius:0 6px 6px 0}.mood span i.on{background:var(--ink);color:var(--panel);font-weight:700}
+.try{background:var(--bg);border-radius:12px;padding:26px 30px;display:grid;gap:16px}
+.try input{width:100%;accent-color:var(--hot);height:28px;margin:0}
+.try output{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.try output b{display:block;font-size:30px;line-height:1.25;color:var(--ink)}.try output span{font-size:15px;color:var(--ink2);line-height:1.5}
+.try button{font:inherit;font-size:15px;color:var(--ink);background:none;border:1.5px solid var(--gray2);border-radius:8px;padding:5px 14px;cursor:pointer;justify-self:start}
+ul{padding-left:1.2em}li{margin:6px 0;font-size:16px;color:var(--ink2)}
+details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600;font-size:16px;padding:14px 0}details[open] summary{margin-bottom:4px}details>div{padding-bottom:20px}
+ol.src{padding-left:2em;margin:0}ol.src li{font-size:15.5px}
+.done{display:flex;flex-wrap:wrap;gap:8px}.done span{font-size:14.5px;border-radius:6px;padding:3px 11px;background:var(--track)}.done .no{background:none;box-shadow:inset 0 0 0 1.5px var(--hot)}
+.foot{font-size:14px;color:var(--ink3);line-height:1.7}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--panel);border-radius:8px;padding:8px 12px;font-size:14.5px;line-height:1.45;max-width:270px;opacity:0;transition:opacity .12s}
+#tip b{display:block;font-size:16px}
+.wide{display:block}
+.note{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;background:var(--bg);border-radius:10px;padding:14px 20px;font-size:16px;color:var(--ink2)}
+.note i{width:12px;height:12px;border-radius:50%;background:var(--gray2);margin-top:9px}.note.hot{background:color-mix(in srgb,var(--hot) 9%,var(--panel));color:var(--ink)}.note.hot i{background:var(--hot)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tile{display:grid;gap:4px;align-content:start;background:var(--bg);border-radius:12px;padding:18px 20px 16px;text-decoration:none;min-width:0}
+.tile:hover{box-shadow:inset 0 0 0 1.5px var(--gray2)}
+.tile>span{font-size:15px;font-weight:600;color:var(--ink2);line-height:1.5}.tile>b{font-size:35px;line-height:1.2;font-weight:700}.tile>b small{font-size:17px;font-weight:600;margin-left:3px}
+.tile>p{font-size:15px;line-height:1.55;color:var(--ink2);min-height:3.1em}
+.mini{position:relative;display:flex;gap:4px;height:50px;margin-top:6px}.mini u{flex:1;position:relative;text-decoration:none}
+.mini u::before{content:"";position:absolute;inset:0 -2px}
+.mini i{position:absolute;left:0;right:0;border-radius:2px;background:var(--gray)}.mini u:last-child i{background:var(--ink)}
+.minix{display:flex;justify-content:space-between;font-size:13px;color:var(--ink3);line-height:1.4}
+.ask{display:grid;gap:0}.ask div{display:grid;grid-template-columns:11em 1fr;gap:2px 20px;padding:11px 0;border-bottom:1px solid var(--line);font-size:16px}.ask div:first-child{border-top:1px solid var(--line)}.ask b::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--hot);margin-right:9px;vertical-align:1px}.ask span{color:var(--ink2)}
+.rank{display:grid;grid-template-columns:minmax(5em,max-content) 1fr;gap:7px 14px;font-size:16px;align-items:center;line-height:1.35}
+.rank a{text-decoration:none}.rank a:hover{text-decoration:underline}.rank .me{font-weight:700}
+.rank .r{position:relative;height:20px}.rank .r::before{content:"";position:absolute;left:var(--z);top:-4px;bottom:-4px;border-left:1px solid var(--gray)}
+.rank .r i{position:absolute;top:2px;height:16px;border-radius:0 4px 4px 0;background:var(--gray)}.rank .r i.neg{border-radius:4px 0 0 4px}.rank .r.me i{background:var(--ink)}
+.rank .r b{position:absolute;line-height:20px;font-size:15px;font-weight:600;white-space:nowrap}
+.md{display:grid;gap:12px}.md p,.md li{font-size:16px;color:var(--ink2);max-width:46em;text-wrap:pretty}.md h4{margin:8px 0 0;font-size:16.5px}.md ul,.md ol{margin:0;padding-left:1.3em}.md blockquote{margin:0;padding-left:16px;border-left:3px solid var(--line)}
+.go{font-size:15px;color:var(--ink2)}
+@media(max-width:900px){
+.tiles{grid-template-columns:1fr 1fr}
+.two,.qa{grid-template-columns:1fr}.top{grid-template-columns:1fr}.wide{display:none}
+section{padding:30px 22px;gap:30px}main{padding:12px 10px 40px;gap:10px}
+h1{font-size:30px}h2{font-size:24px}.grade .l{font-size:140px}
+.unk{grid-template-columns:1fr}.cause{grid-template-columns:auto 1fr}.cause b,.cause p{grid-column:1/-1}.scale .key .long{display:none}
+}
+@media(max-width:620px){
+.tiles{gap:8px}.tile{padding:14px 14px 12px}.tile>b{font-size:27px}.tile>p{font-size:14px;min-height:0}.ask div{grid-template-columns:1fr}
+.eq{grid-template-columns:1fr;gap:6px}.eq>span{text-align:left;font-size:24px;line-height:1.2}
+.grade .l{font-size:112px}.grade .n{font-size:46px}.lead{font-size:17.5px}
+.scn .row{grid-template-columns:1fr}.scn p{grid-column:1}.hb{grid-template-columns:6.6em 1fr;font-size:15px}
+.try{padding:20px 18px}.try output{grid-template-columns:1fr 1fr}.mood div{grid-template-columns:1fr}.mood span i{flex:1;text-align:center}
+.withref .cols{margin-right:70px}.ref b{width:66px;font-size:13px}.plot .c{width:20px}.plot .c.s{width:13px}.plot .c b{font-size:14px}.col .x{font-size:13px}
+.stack thead{display:none}.stack tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}.stack td[data-h]::before{content:attr(data-h) "："; color:var(--ink3)}
+}
+@media print{.nav,.try{display:none}body{background:#fff}section{break-inside:avoid;padding:20px 0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#tip{transition:none}}
+</style></head><body>
+<nav class="nav" aria-label="章節"><div><a href="../../index.html">← 全部公司</a><a href="#s1" style="opacity:1"><b>Bentley Systems</b></a><a href="#s2">ROIC</a><a href="#s3">商業本質</a><a href="#s8">你的看法</a><a href="#s9">來源</a><a href="../../search.html#Bentley%20Systems">查數字</a></div></nav>
+<main><section id="s1"><div><p class="name">Bentley Systems・BSY｜蓋橋梁、道路和電網的軟體｜2026-12-30 由 Agent 填，作者還沒讀過｜財報：2026 第三季，到 2026-09-30</p><h1>還沒開始寫</h1></div>
+<div class="note hot"><i></i><p>只有財報數字，內容還沒寫。</p></div><div><p class="lead read">還沒開始寫，先放財報數字。</p></div><div><div class="tiles"><a class="tile" href="../../search.html#Bentley%20Systems%20ROIC"><span>ROIC：投入的錢賺回多少</span><b>14%</b><p>投入 100 元，一年賺回 14 元</p><div class="mini"><u tabindex="0" data-tip="6%|2021"><i style="top:52.8%;height:47.2%"></i></u><u tabindex="0" data-tip="9%|2022"><i style="top:32.5%;height:67.5%"></i></u><u tabindex="0" data-tip="8%|2023"><i style="top:43.8%;height:56.2%"></i></u><u tabindex="0" data-tip="10%|2024"><i style="top:26.7%;height:73.3%"></i></u><u tabindex="0" data-tip="12%|2025"><i style="top:12.9%;height:87.1%"></i></u><u tabindex="0" data-tip="14%|近四季"><i style="top:0.0%;height:100.0%"></i></u></div><div class="minix"><span>2021</span><span>五年中位數 9%</span><span>近四季</span></div></a><a class="tile" href="../../search.html#Bentley%20Systems%20%E7%A8%85%E5%BE%8C%E5%88%A9%E7%9B%8A%E7%8E%87"><span>稅後利益率</span><b>20%</b><p>收 100 元，本業稅後留下 20 元</p><div class="mini"><u tabindex="0" data-tip="8%|2021"><i style="top:61.2%;height:38.8%"></i></u><u tabindex="0" data-tip="17%|2022"><i style="top:15.3%;height:84.7%"></i></u><u tabindex="0" data-tip="15%|2023"><i style="top:26.0%;height:74.0%"></i></u><u tabindex="0" data-tip="18%|2024"><i style="top:11.2%;height:88.8%"></i></u><u tabindex="0" data-tip="19%|2025"><i style="top:4.6%;height:95.4%"></i></u><u tabindex="0" data-tip="20%|近四季"><i style="top:0.0%;height:100.0%"></i></u></div><div class="minix"><span>2021</span><span>五年中位數 17%</span><span>近四季</span></div></a><a class="tile" href="../../search.html#Bentley%20Systems%20%E8%B3%87%E6%9C%AC%E9%80%B1%E8%BD%89"><span>資本週轉</span><b>0.7<small>倍</small></b><p>每 1 元投入資本，一年做 0.7 元生意</p><div class="mini"><u tabindex="0" data-tip="0.8倍|2021"><i style="top:0.0%;height:100.0%"></i></u><u tabindex="0" data-tip="0.5倍|2022"><i style="top:34.6%;height:65.4%"></i></u><u tabindex="0" data-tip="0.5倍|2023"><i style="top:37.7%;height:62.3%"></i></u><u tabindex="0" data-tip="0.6倍|2024"><i style="top:32.3%;height:67.7%"></i></u><u tabindex="0" data-tip="0.6倍|2025"><i style="top:25.0%;height:75.0%"></i></u><u tabindex="0" data-tip="0.7倍|近四季"><i style="top:17.9%;height:82.1%"></i></u></div><div class="minix"><span>2021</span><span>五年中位數 0.6倍</span><span>近四季</span></div></a><a class="tile" href="../../search.html#Bentley%20Systems%20%E7%87%9F%E6%94%B6%E6%88%90%E9%95%B7"><span>營收成長</span><b>13%</b><p>比再前四季多 13%</p><div class="mini"><u tabindex="0" data-tip="20%|2021"><i style="top:0.0%;height:100.0%"></i></u><u tabindex="0" data-tip="14%|2022"><i style="top:31.7%;height:68.3%"></i></u><u tabindex="0" data-tip="12%|2023"><i style="top:42.2%;height:57.8%"></i></u><u tabindex="0" data-tip="10%|2024"><i style="top:49.9%;height:50.1%"></i></u><u tabindex="0" data-tip="11%|2025"><i style="top:45.8%;height:54.2%"></i></u><u tabindex="0" data-tip="13%|近四季"><i style="top:36.6%;height:63.4%"></i></u></div><div class="minix"><span>2021</span><span>五年中位數 12%</span><span>近四季</span></div></a><a class="tile" href="../../search.html#Bentley%20Systems%20%E7%8F%BE%E9%87%91%E8%BD%89%E6%8F%9B"><span>獲利有沒有變成現金</span><b>160%</b><p>帳面賺 100 元，實際收到 160 元現金</p><div class="mini"><u tabindex="0" data-tip="310%|2021"><i style="top:0.0%;height:100.0%"></i></u><u tabindex="0" data-tip="157%|2022"><i style="top:49.4%;height:50.6%"></i></u><u tabindex="0" data-tip="128%|2023"><i style="top:58.8%;height:41.2%"></i></u><u tabindex="0" data-tip="186%|2024"><i style="top:40.0%;height:60.0%"></i></u><u tabindex="0" data-tip="194%|2025"><i style="top:37.5%;height:62.5%"></i></u><u tabindex="0" data-tip="160%|近四季"><i style="top:48.4%;height:51.6%"></i></u></div><div class="minix"><span>2021</span><span>五年中位數 186%</span><span>近四季</span></div></a><a class="tile" href="../../search.html#Bentley%20Systems%20%E6%B7%A8%E7%8F%BE%E9%87%91"><span>淨現金</span><b>−10.1 億</b><p>手上現金比借款少這麼多，不含租賃</p><div class="mini"><u tabindex="0" data-tip="−11.1 億|2021"><i style="top:0.0%;height:64.8%"></i></u><u tabindex="0" data-tip="−17.1 億|2022"><i style="top:0.0%;height:100.0%"></i></u><u tabindex="0" data-tip="−14.6 億|2023"><i style="top:0.0%;height:85.4%"></i></u><u tabindex="0" data-tip="−13.2 億|2024"><i style="top:0.0%;height:77.5%"></i></u><u tabindex="0" data-tip="−11.3 億|2025"><i style="top:0.0%;height:65.9%"></i></u><u tabindex="0" data-tip="−10.1 億|近四季"><i style="top:0.0%;height:59.2%"></i></u></div><div class="minix"><span>2021</span><span>五年中位數 −13.2 億</span><span>近四季</span></div></a></div><p class="sub" style="margin-top:10px">近四季的數字，點進去看每年多少、怎麼算的。</p></div><div><h3>15 個該回答的問題，寫了 5 個</h3><p class="sub" style="margin-bottom:10px">還缺這些。只看有沒有寫，不看寫得好不好。</p><div class="done"><span class="no">誰付錢</span><span class="no">錢從哪個事業來</span><span class="no">營收為什麼變</span><span class="no">為什麼搶不走</span><span class="no">一次性的錢</span><span class="no">說到做到沒</span><span class="no">跟誰搶</span><span class="no">靠誰活</span><span class="no">往哪長</span><span class="no">什麼會弄壞它</span></div></div></section><section id="s2"><h2>ROIC：投入的錢賺回多少</h2><div class="eq"><div><p>每收 100 元，稅後留下</p><p class="big">20<small>元</small></p><p>2021 是 8 元</p></div><span>×</span>
+<div><p>每 1 元資本，一年做</p><p class="big">0.7<small>元生意</small></p><p>2021 是 0.8 元</p></div><span>＝</span>
+<div><p>每投入 100 元，一年賺回（ROIC）</p><p class="big">14<small>元</small></p><p>2021 是 6 元</p></div></div>
+<div class="two"><div><h3>ROIC 每年的變化</h3><div class="chart withref"><div class="ref" style="top:75.3px"><b>你要求的 10%</b></div><div class="cols"><div class="col" tabindex="0" data-tip="6%|2021 的 ROIC"><span class="plot" style="height:216px"><span class="c"><b style="top:103px">6%</b><i class="" style="top:126.3px;height:89.7px;--fill:var(--ink)"></i></span></span><span class="x">2021</span></div><div class="col" tabindex="0" data-tip="9%|2022 的 ROIC"><span class="plot" style="height:216px"><span class="c"><b style="top:65px">9%</b><i class="" style="top:87.7px;height:128.3px;--fill:var(--ink)"></i></span></span><span class="x">2022</span></div><div class="col" tabindex="0" data-tip="8%|2023 的 ROIC"><span class="plot" style="height:216px"><span class="c"><b style="top:86px">8%</b><i class="" style="top:109.2px;height:106.8px;--fill:var(--ink)"></i></span></span><span class="x">2023</span></div><div class="col" tabindex="0" data-tip="10%|2024 的 ROIC"><span class="plot" style="height:216px"><span class="c"><b style="top:54px">10%</b><i class="" style="top:76.8px;height:139.2px;--fill:var(--ink)"></i></span></span><span class="x">2024</span></div><div class="col" tabindex="0" data-tip="12%|2025 的 ROIC"><span class="plot" style="height:216px"><span class="c"><b style="top:28px">12%</b><i class="" style="top:50.5px;height:165.5px;--fill:var(--ink)"></i></span></span><span class="x">2025</span></div><div class="col" tabindex="0" data-tip="14%|近四季 的 ROIC"><span class="plot" style="height:216px"><span class="c"><b style="top:3px">14%</b><i class="" style="top:26.0px;height:190.0px;--fill:var(--ink)"></i></span></span><span class="x">近四季</span></div></div></div></div><div><h3>分子和分母（億美元）</h3><div class="legend"><span><i style="background:var(--cool)"></i>分子：稅後營業利益</span><span><i style="background:var(--gray)"></i>分母：平均投入資本</span></div><div class="chart"><div class="cols"><div class="col" tabindex="0" data-tip="2021|分子 75 百萬美元；分母 11.8 億美元"><span class="plot" style="height:216px"><span class="c s"><i class="" style="top:210.2px;height:5.8px;--fill:var(--cool)"></i></span><span class="c s"><i class="" style="top:124.7px;height:91.3px;--fill:var(--gray)"></i></span></span><span class="x">2021</span></div><div class="col" tabindex="0" data-tip="2022|分子 1.9 億美元；分母 20.5 億美元"><span class="plot" style="height:216px"><span class="c s"><i class="" style="top:201.5px;height:14.5px;--fill:var(--cool)"></i></span><span class="c s"><i class="" style="top:57.0px;height:159.0px;--fill:var(--gray)"></i></span></span><span class="x">2022</span></div><div class="col" tabindex="0" data-tip="2023|分子 1.8 億美元；分母 24.0 億美元"><span class="plot" style="height:216px"><span class="c s"><i class="" style="top:201.8px;height:14.2px;--fill:var(--cool)"></i></span><span class="c s"><i class="" style="top:29.6px;height:186.4px;--fill:var(--gray)"></i></span></span><span class="x">2023</span></div><div class="col" tabindex="0" data-tip="2024|分子 2.4 億美元；分母 24.4 億美元"><span class="plot" style="height:216px"><span class="c s"><i class="" style="top:197.3px;height:18.7px;--fill:var(--cool)"></i></span><span class="c s"><i class="" style="top:26.9px;height:189.1px;--fill:var(--gray)"></i></span></span><span class="x">2024</span></div><div class="col" tabindex="0" data-tip="2025|分子 2.9 億美元；分母 24.4 億美元"><span class="plot" style="height:216px"><span class="c s"><i class="" style="top:193.7px;height:22.3px;--fill:var(--cool)"></i></span><span class="c s"><i class="" style="top:26.3px;height:189.7px;--fill:var(--gray)"></i></span></span><span class="x">2025</span></div><div class="col" tabindex="0" data-tip="近四季|分子 3.3 億美元；分母 24.5 億美元"><span class="plot" style="height:216px"><span class="c s"><b style="top:167px">3.3</b><i class="" style="top:190.3px;height:25.7px;--fill:var(--cool)"></i></span><span class="c s"><b style="top:3px">24.5</b><i class="" style="top:26.0px;height:190.0px;--fill:var(--gray)"></i></span></span><span class="x">近四季</span></div></div></div></div></div>
+<div class="two"><div class="fact"><h3>增量：五年來（2021 到 2025）</h3><p class="big">29<small>元</small></p><p>每多投入 100 元，一年多賺的錢。多投入 7.2 億美元，多賺 2.1 億美元。</p></div><div class="fact"><h3>增量：最近一年</h3><p class="big">+20%</p><p>稅後營業利益的變化。投入資本只變動 −3 百萬美元，不到兩成，不算比例。</p></div></div><div><h3>跟同產業比：工程軟體的 ROIC（近四季）</h3><div class="rank"><span class=""><a href="../autodesk/autodesk.html">歐特克</a></span><span class="r" style="--z:0.0%"><i class="" style="left:0.0%;width:84.0%"></i><b style="left:calc(84.0% + 7px)">31%</b></span><span class="me">Bentley Systems</span><span class="r me" style="--z:0.0%"><i class="" style="left:0.0%;width:36.1%"></i><b style="left:calc(36.1% + 7px)">14%</b></span><span class=""><a href="../synopsys/synopsys.html">新思科技</a></span><span class="r" style="--z:0.0%"><i class="" style="left:0.0%;width:5.3%"></i><b style="left:calc(5.3% + 7px)">2%</b></span></div><p class="go" style="margin-top:12px"><a href="../../search.html#%E5%B7%A5%E7%A8%8B%E8%BB%9F%E9%AB%94%20ROIC">看每一年，或換別的數字比</a>。這裡的 ROIC 一律留兩個月營收的現金當營運用，各家才比得起來。</p></div><div><h3>看這些數字要知道</h3><ul class="read"><li>其他營業費用是毛利減掉研發、銷管和營業利益倒推的。一次性費用還沒逐年查，所以沒有加回去。</li><li>近四季＝最近一年＋今年到 2026-09-30−去年同期。財報取自公司申報給美國證交會的資料。</li></ul></div>
+<div><details><summary>分子和分母每年的數字</summary><div><div class="tbl"><table class="nums"><thead><tr><th></th><th>2021</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th><th>近四季</th></tr></thead><tbody><tr class=""><td>分子：稅後營業利益</td><td>75 百萬</td><td>1.9 億</td><td>1.8 億</td><td>2.4 億</td><td>2.9 億</td><td>3.3 億</td></tr><tr class=""><td>分母：平均投入資本</td><td>11.8 億</td><td>20.5 億</td><td>24.0 億</td><td>24.4 億</td><td>24.4 億</td><td>24.5 億</td></tr><tr class="hl"><td>ROIC</td><td>6%</td><td>9%</td><td>8%</td><td>10%</td><td>12%</td><td>14%</td></tr><tr class=""><td>每收 100 元留下</td><td>8 元</td><td>17 元</td><td>15 元</td><td>18 元</td><td>19 元</td><td>20 元</td></tr><tr class=""><td>每 1 元資本做</td><td>0.8 元</td><td>0.5 元</td><td>0.5 元</td><td>0.6 元</td><td>0.6 元</td><td>0.7 元</td></tr><tr class=""><td>ROIC，現金全部扣掉</td><td>7%</td><td>10%</td><td>8%</td><td>10%</td><td>12%</td><td>14%</td></tr></tbody></table></div></div></details><details id=raw><summary>原始數字（百萬美元）</summary><div><div class="tbl"><table class="nums"><thead><tr><th>項目</th><th>2020</th><th>2021</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th><th>去年同季</th><th>近四季</th></tr></thead><tbody><tr><td>營收</td><td>802</td><td>965</td><td>1,099</td><td>1,228</td><td>1,353</td><td>1,502</td><td>1,460</td><td>1,648</td></tr><tr><td>毛利</td><td>–</td><td>749</td><td>862</td><td>962</td><td>1,095</td><td>1,224</td><td>1,185</td><td>1,357</td></tr><tr><td>研發</td><td>–</td><td>221</td><td>258</td><td>275</td><td>281</td><td>308</td><td>304</td><td>328</td></tr><tr><td>銷售和管理</td><td>–</td><td>312</td><td>370</td><td>405</td><td>466</td><td>507</td><td>492</td><td>569</td></tr><tr><td>其他營業費用</td><td>–</td><td>121</td><td>25</td><td>52</td><td>46</td><td>47</td><td>44</td><td>45</td></tr><tr><td>營業利益</td><td>–</td><td>95</td><td>209</td><td>231</td><td>302</td><td>363</td><td>346</td><td>416</td></tr><tr><td>一次性費用</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><td>稅前淨利</td><td>–</td><td>93</td><td>198</td><td>184</td><td>293</td><td>351</td><td>339</td><td>405</td></tr><tr><td>所得稅</td><td>–</td><td>−3</td><td>21</td><td>−143</td><td>59</td><td>73</td><td>70</td><td>83</td></tr><tr><td>淨利</td><td>–</td><td>93</td><td>175</td><td>327</td><td>234</td><td>278</td><td>269</td><td>323</td></tr><tr><td>營業現金流</td><td>–</td><td>288</td><td>274</td><td>417</td><td>435</td><td>538</td><td>479</td><td>516</td></tr><tr><td>資本支出</td><td>–</td><td>18</td><td>19</td><td>25</td><td>14</td><td>18</td><td>18</td><td>27</td></tr><tr><td>併購</td><td>–</td><td>1,035</td><td>743</td><td>26</td><td>130</td><td>93</td><td>2</td><td>–</td></tr><tr><td>買進別家股票</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><td>股利</td><td>–</td><td>33</td><td>34</td><td>59</td><td>72</td><td>85</td><td>82</td><td>85</td></tr><tr><td>買回庫藏股</td><td>–</td><td>0</td><td>28</td><td>0</td><td>64</td><td>125</td><td>84</td><td>195</td></tr><tr><td>稀釋股數</td><td>–</td><td>315</td><td>332</td><td>333</td><td>334</td><td>333</td><td>333</td><td>318</td></tr><tr><td>現金和短期債券</td><td>122</td><td>329</td><td>72</td><td>68</td><td>64</td><td>123</td><td>165</td><td>151</td></tr><tr><td>投資別家公司的部位</td><td>6</td><td>6</td><td>22</td><td>23</td><td>26</td><td>28</td><td>28</td><td>42</td></tr><tr><td>應收帳款</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><td>存貨</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>應付帳款</td><td>16</td><td>16</td><td>15</td><td>18</td><td>16</td><td>27</td><td>18</td><td>21</td></tr><tr><td>廠房設備</td><td>28</td><td>32</td><td>32</td><td>40</td><td>34</td><td>36</td><td>35</td><td>45</td></tr><tr><td>租賃資產</td><td>46</td><td>51</td><td>40</td><td>38</td><td>32</td><td>31</td><td>31</td><td>37</td></tr><tr><td>商譽和無形資產</td><td>627</td><td>1,834</td><td>2,529</td><td>2,518</td><td>2,581</td><td>2,675</td><td>2,591</td><td>2,600</td></tr><tr><td>借款</td><td>246</td><td>1,436</td><td>1,781</td><td>1,528</td><td>1,388</td><td>1,249</td><td>1,247</td><td>1,162</td></tr><tr><td>一年內到期的借款</td><td>0</td><td>5</td><td>5</td><td>10</td><td>0</td><td>0</td><td>0</td><td>14</td></tr><tr><td>租賃負債</td><td>48</td><td>53</td><td>42</td><td>42</td><td>39</td><td>36</td><td>36</td><td>44</td></tr><tr><td>股東權益</td><td>342</td><td>409</td><td>573</td><td>884</td><td>1,041</td><td>1,189</td><td>1,195</td><td>1,283</td></tr></tbody></table></div><p class="go"><a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;CIK=BSY&amp;type=10-&amp;dateb=&amp;owner=include&amp;count=40">打開官方的財報原檔核對</a></p></div></details></div></section><section id="s3"><h2>商業本質</h2><div><h3>每收 100 元，錢去了哪裡（近四季）</h3><div class="legend"><span><i style="background:var(--gray2)"></i>成本</span><span><i style="background:var(--gray)"></i>研發</span><span><i style="background:var(--track)"></i>銷售和管理</span><span><i style="background:var(--line)"></i>其他費用 3</span><span><i style="background:var(--cool)"></i>營業利益</span></div><div class="seg"><span class="hit" style="flex:0.1765;background:var(--gray2);color:var(--panel)" tabindex="0" data-tip="17.7 元|成本">18</span><span class="hit" style="flex:0.1989;background:var(--gray);color:var(--ink)" tabindex="0" data-tip="19.9 元|研發">20</span><span class="hit" style="flex:0.3451;background:var(--track);color:var(--ink)" tabindex="0" data-tip="34.5 元|銷售和管理">35</span><span class="hit" style="flex:0.0273;background:var(--line);color:var(--ink)" tabindex="0" data-tip="2.7 元|其他費用"></span><span class="hit" style="flex:0.2523;background:var(--cool);color:var(--on)" tabindex="0" data-tip="25.2 元|營業利益">25</span></div></div></section><section id="s8"><h2>你的看法</h2><div class="qa"><div><h3>你會給哪一級？</h3><p>還沒寫</p></div><div><h3>哪一項你不同意，為什麼？</h3><p>還沒寫</p></div><div><h3>要不要深挖？</h3><p>還沒寫</p></div></div><p class="sub">寫在 bentley.md 的第 8 節，再跑一次 build.py，這裡就會更新。</p></section><section id="s9"><h2>來源</h2><p class="read">還沒有來源。</p>
+<div><h3>該寫的有沒有寫：5／15</h3><p class="sub" style="margin-bottom:12px">只看有沒有寫，不看寫得好不好。</p><div class="done"><span class="no">誰付錢：還缺</span><span class="no">錢從哪個事業來：還缺</span><span class="">錢花在哪</span><span class="no">營收為什麼變：還缺</span><span class="no">為什麼搶不走：還缺</span><span class="">投入的錢賺回多少</span><span class="no">一次性的錢：還缺</span><span class="">賺到的是不是現金</span><span class="">撐不撐得住</span><span class="">錢用到哪、歸誰</span><span class="no">說到做到沒：還缺</span><span class="no">跟誰搶：還缺</span><span class="no">靠誰活：還缺</span><span class="no">往哪長：還缺</span><span class="no">什麼會弄壞它：還缺</span></div></div>
+<p class="foot">這一頁由 bentley.md 產生，內容指紋 da4890fd8c51。要改請改 bentley.md，不要改這一頁。</p></section></main><div id="tip" role="status"></div><script>
+const tip=document.getElementById('tip');
+function show(e){const t=e.target.closest('[data-tip]');if(!t){tip.style.opacity=0;return}
+const [v,k]=t.dataset.tip.split('|');tip.replaceChildren(Object.assign(document.createElement('b'),{textContent:v}),document.createTextNode(k||''));
+const r=t.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';tip.style.top=(r.top-h-8>56?r.top-h-8:r.bottom+8)+'px';tip.style.opacity=1}
+['pointerover','focusin'].forEach(n=>document.addEventListener(n,show));document.addEventListener('scroll',()=>tip.style.opacity=0,{passive:true});
+const O=()=>{const t=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(t){let k=t;while(k=k.closest('details')){k.open=true;k=k.parentElement}t.scrollIntoView()}};addEventListener('hashchange',O);if(location.hash)O();
+const L=document.getElementById('ladder');if(L){const a=JSON.parse(L.textContent),s=document.getElementById('px'),z=s.value,
+q=i=>document.getElementById(i),f=()=>{const x=a[s.value];['p','t','g','m'].forEach((k,i)=>q('o'+k).textContent=x[i]);q('note').textContent=x[4];s.setAttribute('aria-valuetext',x[0]+'，'+x[1])};
+s.addEventListener('input',f);q('back').addEventListener('click',()=>{s.value=z;f()})}
+</script></body></html>
