@@ -9,9 +9,10 @@
 | 想看什麼 | 去哪裡 |
 |---|---|
 | 拆公司時問哪些問題 | [`method/`](method/README.md) |
-| 全部公司的總覽 | `index.html`，把 repo 下載下來用瀏覽器打開：比同產業、找公司、看接下來的日期 |
+| 全部公司的總覽 | `index.html`，把 repo 下載下來用瀏覽器打開：看懂生意差在哪、挑想深入的公司、等好公司變便宜、看什麼會弄壞它 |
 | 某家公司的某個數字 | `search.html`，一樣用瀏覽器打開；也有 [`data.csv`](companies/data.csv) 可以放進 Excel |
-| 某一家公司 | [`companies/`](companies/README.md)，一家一個資料夾，每家答同樣的題 |
+| 某一家公司 | [`companies/`](companies/README.md)，一家一個資料夾，每家答同樣的題；第 4 節是算得動的因果模型，頁面上可以自己拉 |
+| 怎麼把一門生意寫成因果模型 | [`.claude/skills/causal-model/`](.claude/skills/causal-model/SKILL.md)，用 Claude Code 打開這個 repo 就能用 |
 | 跨公司成立的規律 | [`patterns/`](patterns/)，一條一頁，支持的公司和反例放在一起 |
 | 某個產業的錢怎麼分 | [`industries/`](industries/) |
 | 我判斷過什麼、對了幾個 | [`judgments/`](judgments/README.md) |

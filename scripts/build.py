@@ -10,6 +10,7 @@
     index.html、search.html         總覽、查數字
     companies/data.json、data.csv   整包資料
     companies/_local/               還有疑慮的公司，格式一樣，不進版控
+    companies/_local/price.js       股價到哪裡才算便宜，等於目標價，只留在這台電腦
 
 只用 Python 內建功能，不用安裝東西。評分規則的說明在 companies/README.md。門檻都是下面的常數，改這裡，所有檔會一起變。
 """
@@ -137,12 +138,12 @@ class Doc:
     def get(self, sec, sub=""):
         return self.sec.get(sec, {}).get(sub, self.blank())
 
-    def lookup(self, sec, sub, key):
-        """兩欄以上的表：用第一欄當名稱，拿第二欄。"""
+    def lookup(self, sec, sub, key, n=1):
+        """兩欄以上的表：用第一欄當名稱，拿第二欄。n 是第幾欄，從 0 數。"""
         for r in self.get(sec, sub)["rows"]:
             v = list(r.values())
             if v and v[0] == key:
-                return v[1] if len(v) > 1 else ""
+                return v[n] if len(v) > n else ""
         return ""
 
 
@@ -164,7 +165,12 @@ def rate(g):
 
 
 def few(p):
-    return "沒有一家" if p <= 0 else "不到 1% " if p < .01 else f"只有 {pct(p)} "
+    return "沒有一家" if p <= 0 else "不到 1% " if p < .01 else "幾乎都" if p > .99 else f"{'有' if p >= ODDS_HI else '只有'} {pct(p)} "
+
+
+def must(g):
+    """股價要求的成長，寫成一句話。"""
+    return "算不出來" if g is None else f"每年要成長 {rate(g)}" if g > 0 else f"每年少 {pct(-g, 1)} 也夠" if g < 0 else "不成長也夠"
 
 
 def signed(v, d=0):
@@ -210,7 +216,7 @@ class Data:
         std = num(doc.front.get("法定稅率")) or .21
         g = self.g
         self.core, self.nop, self.mar, self.tax, self.own, self.ic_full, self.ic_keep = {}, {}, {}, {}, {}, {}, {}
-        # 投入資本有兩種算法：現金全扣（評分用），或留兩個月營收的現金當營運用（比較各公司用）。這一頁用哪一種寫在檔頭
+        # 投入資本有兩種算法：留兩個月營收的現金當營運用（每一家都用這個），或現金全扣（只當參考）。這一頁用哪一種寫在檔頭
         self.keep = (doc.front.get("ROIC算法") or "").startswith("留")
         self.ic = self.ic_keep if self.keep else self.ic_full
         for c in self.cols:
@@ -462,7 +468,7 @@ class Data:
         n = 2 if capped else n
         unk = sum(a["lev"] == U for a in it)
         grade, label = GRADES[n][1:] if unk <= MAX_UNKNOWN else ("–", f"還有 {unk} 項看不出來，先不分級")
-        return dict(items=it, co=co, pr=pr, total=co + pr, grade=grade, label=label, red=red, capped=capped, unknown=unk, price=price, req=req, **x)
+        return dict(items=it, co=co, pr=pr, total=co + pr, grade=grade, label=label, red=red, capped=capped, unknown=unk, price=price, req=req, rated=bool(cap) and unk <= MAX_UNKNOWN, **x)
 
     def shake(self):
         """一次只換一個假設，看總分會變成多少。"""
@@ -550,7 +556,7 @@ class Shape:
             out.append("節或小節的順序跟範本不同，或有重複")
         for k in same:
             x, want = doc.get(*k), self.head.get(k)
-            if want and x["head"] and x["head"] != want and k != ("ROIC", "原始數字"):
+            if want and x["head"] and x["head"] != want and k != ("ROIC", "原始數字"):  # 這張表的年份每家不同
                 out.append(f"{name(k)}的欄位要是：{'、'.join(want)}")
             elif k in self.keys and x["head"] and [list(r.values())[0] for r in x["rows"]] != self.keys[k]:
                 out.append(f"{name(k)}的列要跟範本一樣：{'、'.join(self.keys[k])}")
@@ -597,9 +603,9 @@ def problems(d):
             gap = v[0] - (v[1] or 0) - v[2] - (v[3] or 0) - v[4]
             if abs(gap) > max(2, abs(v[4]) * .005):
                 err.append(f"{c}：毛利減掉費用不等於營業利益，差 {gap:,.0f}")
-        if d.price and c in d.ic and c in d.core and d.ic[c] and abs(d.core[c] / d.ic[c] - 1) >= .2:
+        if d.price and d.scen and c in d.ic and c in d.core and d.ic[c] and abs(d.core[c] / d.ic[c] - 1) >= .2:
             twice.append(f"{c} {signed(d.core[c] / d.ic[c] - 1)}")
-    if twice:
+    if twice and "從資產那" not in " ".join(str(x) for x in doc.get("ROIC", "看這些數字要知道").values()):
         warn.append(f"投入資本兩種算法差超過兩成，要在「看這些數字要知道」寫明原因：{'、'.join(twice)}")
     if d.scen and abs(sum(s["p"] for s in d.scen) - 1) > .001:
         err.append("三種情境的機率加起來不是 100%")
@@ -607,9 +613,10 @@ def problems(d):
         lo, hi, now = min(s["mar"] for s in d.scen), max(s["mar"] for s in d.scen), d.mar[TTM]
         need_lo = d.m_lo if d.risk == 4 else min(d.m_lo, now - WIDTH[d.risk] / 100)
         need_hi = d.m_hi if d.risk == 4 else max(d.m_hi, now)
-        if lo > need_lo + .0005:
+        why = {r.get("情境"): r.get("怎麼發生", "") for r in doc.get("股價和市場", "三種情境")["rows"]}  # 有理由不照做的，寫了就不再提醒
+        if lo > need_lo + .0005 and "沒有壓到" not in why.get("壞", ""):
             warn.append(f"壞情境的營業利益率 {pct(lo)} 太樂觀，至少要低到 {pct(need_lo)}")
-        if hi < need_hi - .0005:
+        if hi < need_hi - .0005 and "回不到" not in why.get("好", ""):
             warn.append(f"好情境的營業利益率 {pct(hi)} 太保守，至少要高到 {pct(need_hi)}")
     for r in doc.get("因果")["rows"]:
         if r.get("證據") not in EVIDENCE:
@@ -621,11 +628,19 @@ def problems(d):
     for r in doc.get("看不準的地方")["rows"]:
         if r.get("哪一種") not in KINDS:
             err.append(f"看不準「{r.get('因子')}」的種類要寫：{'、'.join(KINDS)}")
+        for side in ("往壞", "往好"):
+            v = clean(r.get(side, "")).rstrip()
+            if r.get("影響") in ("營收", "倍數") and num(v) and (not v.endswith(("%", "％")) or abs(num(v)) >= 1):
+                err.append(f"看不準「{r.get('因子')}」的{side}寫「{v}」：影響{r.get('影響')}要寫百分比，例如 −13%")
+            if r.get("影響") == "營業利益率" and v.endswith(("%", "％")):
+                err.append(f"看不準「{r.get('因子')}」的{side}寫「{v}」：影響營業利益率要寫點數，例如 −2")
     for r in doc.get("因果", "對到哪些規律")["rows"]:
         if r.get("支持、反例或看不出來") not in SIDES:
             err.append(f"規律「{r.get('規律')}」的第二欄要寫：{'、'.join(SIDES)}")
     for k in ("搶不搶得走", "管理層可不可信"):
         j = d.judge.get(k, {})
+        if j.get("判定") and j["判定"] not in POINT:
+            err.append(f"「{k}」的判定寫「{j['判定']}」，只能寫：{'、'.join(POINT)}")
         if j.get("判定") in (S, M, W) and not re.search(r"\d", j.get("理由", "")):
             warn.append(f"「{k}」的理由裡沒有數字")
     text = re.sub(re.escape(BEGIN) + ".*?" + re.escape(END), "", doc.raw, flags=re.S).split("\n## ")
@@ -678,7 +693,17 @@ def summary_lines(d, s):
     return min(tests), max(tests)
 
 
-def block(d, s, err, warn):
+def worth(d, s):
+    """現在的股價代表什麼。"""
+    if not s["cap"]:
+        return []
+    return ["**現在的股價代表什麼**", "",
+            f"- 市值 {d.u(s['cap'])}；扣掉淨現金和投資，本業值 {d.u(s.get('ev'))}。",
+            f"- 要每年賺 {pct(s['req'])}，本業利益十年平均{must(s['implied'])}" + (f"（用營業利益率 {pct(s.get('base_margin'))} 起算；照近四季的 {pct(d.mar.get(TTM))} 起算是 {rate(s.get('implied_now'))}）。" if s["implied"] != s.get("implied_now") else "。"),
+            f"- 扣掉通膨後，{d.peer[1]}的公司{few(s['odds'])}做到過。" if s["odds"] is not None else "- 對照組算不出來。", ""]
+
+
+def block(d, s, err, warn, model=None):
     u, g = d.u, d.g
     lo, hi = summary_lines(d, s)
     fill = needs(d)
@@ -700,11 +725,8 @@ def block(d, s, err, warn):
             if i:
                 p.append(f"- {t}：多投入 {u(i['dc'])}，一年多賺 {u(i['dn'])}" + (f"，等於 {pct(i['r'])}。" if i["r"] is not None and i["big"] else "。投入資本沒增加兩成，不算比例。"))
         p.append("")
+    p += worth(d, s)
     if s["cap"]:
-        p += ["**現在的股價代表什麼**", "",
-              f"- 市值 {u(s['cap'])}；扣掉淨現金和投資，本業值 {u(s.get('ev'))}。",
-              f"- 要每年賺 {pct(s['req'])}，本業利益十年平均每年要成長 {rate(s['implied'])}（用營業利益率 {pct(s.get('base_margin'))} 起算；照近四季的 {pct(d.mar.get(TTM))} 起算是 {rate(s.get('implied_now'))}）。",
-              f"- 扣掉通膨後，{d.peer[1]}的公司{few(s['odds'])}做到過。" if s["odds"] is not None else "- 對照組算不出來。", ""]
         if s["scen"]:
             p += [table(["情境", "機率", "五年後營收", "營業利益率", "倍數", "100 元變成", "每年"],
                         [[x["name"], pct(x["p"]), u(x["rev"]), pct(x["mar"]), f"{x['mult']:g}", f"{x['hundred']:.0f} 元", signed(x["ret"], 1)] for x in s["scen"]]), ""]
@@ -713,27 +735,31 @@ def block(d, s, err, warn):
     if f:
         p += ["**看不準的地方，影響由大到小**（跟「中」情境比，五年後的價值差多少）", "",
               table(["因子", "哪一種", "往壞", "往好"], [[a["name"], a["kind"], signed(a["lo"]), signed(a["hi"])] for a in f]), ""]
+    p += model.lines() if model else []
     miss = [n for n, ok in fill if not ok]
     p.append(f"**完整度 {len(fill) - len(miss)}／{len(fill)}**（只看有沒有寫，不看寫得好不好）" + (f"，還缺：{'、'.join(miss)}。" if miss else "。"))
     p += [""] + [f"- 要改：{e}" for e in err] + [f"- 注意：{w}" for w in warn] + ([""] if err or warn else []) + [END]
     return "\n".join(p)
 
 
-def brief(d, s, v, err, warn):
+def brief(d, s, v, err, warn, model=None):
     """還沒評分的公司：不印一整排「看不出來」，改放看得懂的數字。"""
     import metrics as m
     from page import STAGE, TILE
     u, cols = d.u, d.show
-    p = [BEGIN, "", "**還沒評分**：少了股價，和要人判斷的兩項，所以不分級。" + STAGE.get(d.doc.front.get("進度", ""), ("", ""))[1] + ("" if d.doc.front.get("status") == "read" else "這份是 Agent 填的草稿，作者還沒讀過。"), ""]
+    lack = "、".join(a["name"] for a in s["items"] if a["lev"] == U)
+    p = [BEGIN, "", "**還沒評分**：" + (f"有股價了，但還看不出來的有「{lack}」" if s["cap"] else "少了股價，和要人判斷的兩項") + "，所以不分級。" + STAGE.get(d.doc.front.get("進度", ""), ("", ""))[1] + ("" if d.doc.front.get("status") == "read" else "這份是 Agent 填的草稿，作者還沒讀過。"), ""]
     if cols:
         end = int(num(d.doc.front.get("年度結束月")) or 12)
         at = lambda n, c: v.get(n, {}).get(c if c == TTM else m.year(c, end))
         show = lambda n, x: "–" if x is None else f"{x:.1f} 倍" if n == "資本週轉" else u.num(x * 1e8 / u.k) if n in ("淨現金", "稅後營業利益", "平均投入資本") else pct(x)
         p += [table(["", *cols], [[n, *[show(n, at(n, c)) for c in cols]] for n in [*TILE, "稅後營業利益", "平均投入資本"]]), ""]
+    p += worth(d, s)
     al = m.alerts(d, v)
     if al:
         p += ["**程式從數字看到，值得問一句為什麼**", "", *[f"- {n}：{t}" for n, t in al], ""]
     fill = needs(d)
+    p += model.lines() if model else []
     miss = [n for n, ok in fill if not ok]
     p.append(f"**完整度 {len(fill) - len(miss)}／{len(fill)}**（只看有沒有寫，不看寫得好不好）" + (f"，還缺：{'、'.join(miss)}。" if miss else "。"))
     p += [""] + [f"- 要改：{e}" for e in err] + [f"- 注意：{w}" for w in warn] + ([""] if err or warn else []) + [END]
@@ -744,6 +770,7 @@ def brief(d, s, v, err, warn):
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HOME = ROOT / "companies"      # 沒有疑慮的公司，一家一個資料夾
 LOCAL = HOME / "_local"        # 還有疑慮的公司，格式一樣，不進版控
+WHOLE = ("overview.js", "search.js", "data.json", "data.csv")   # 程式寫在 _local/ 的整包：全部公司，含有疑慮的
 
 
 def sheets(folder):
@@ -774,13 +801,14 @@ class Card:
     """一家公司：讀進來、算好、該寫回 .md 的內容也準備好。"""
 
     def __init__(self, path):
+        import causal
         import metrics
         self.path, self.slug, self.dir, self.local = path, path.stem, path.parent, LOCAL in path.parents
         self.raw = path.read_text(encoding="utf-8")
         if BEGIN not in self.raw or END not in self.raw:
             sys.exit(f"{path.name} 少了程式要寫的區塊，從 companies/_template/scorecard.md 把那兩行標記貼回來")
         d = Data(Doc(self.raw))
-        new, miss = refresh(self.raw, keys(d, d.score()))
+        new, miss = refresh(self.raw, {**keys(d, d.score()), **causal.five(d)})
         self.d = d = Data(Doc(new))
         w = d.doc.front.get("疑慮", "")
         self.worry = d.worry = [] if CLEAR.fullmatch(w) else [x for x in w.split("、") if x]
@@ -789,11 +817,15 @@ class Card:
         self.v = metrics.values(d, s)
         self.err, self.warn = problems(d)
         self.err += shape().check(d.doc) + place(new, d.doc.front, self.worry, self.local) + [f"正文用了不認得的自動數字：{x}" for x in miss]
-        self.rated = bool(s["cap"])
-        text = block(d, s, self.err, self.warn) if self.rated else brief(d, s, self.v, self.err, self.warn)
-        self.new = re.sub(re.escape(BEGIN) + ".*?" + re.escape(END), lambda _: text, new, flags=re.S)
+        self.rated = s["rated"]
         f = d.doc.front
         self.name = f.get("中文名") or f.get("公司") or self.slug
+        self.model = m = causal.Causal(d, self.name) if causal.has(d.doc) else None  # 第 4 節有寫模型才有
+        if m:
+            self.err += [f"模型：{x}" for x in m.err]
+            self.warn += [f"模型：{x}" for x in m.warn]
+        text = block(d, s, self.err, self.warn, m) if self.rated else brief(d, s, self.v, self.err, self.warn, m)
+        self.new = re.sub(re.escape(BEGIN) + ".*?" + re.escape(END), lambda _: text, new, flags=re.S)
         self.full = " ".join(x for x in dict.fromkeys((f.get("公司"), f.get("代號"))) if x and x != self.name)
         self.groups = metrics.groups(d)
         self.roic = self.v.get("ROIC", {}).get(TTM)
@@ -823,12 +855,13 @@ def files(public, local):
     for c in every:
         rel = link(c.path, ROOT)
         out[rel] = c.new
-        out[rel[:-2] + "html"] = render(c.d, c.s, c.err, c.warn, c.path.name, hashlib.sha256(c.new.encode()).hexdigest()[:12], c.v, peers(c, every if c.local else public))
+        out[rel[:-2] + "html"] = render(c.d, c.s, c.err, c.warn, c.path.name, hashlib.sha256(c.new.encode()).hexdigest()[:12], c.v, peers(c, every if c.local else public), c.model)
     data = finder.pack(public, "companies/")
     out["index.html"], out["search.html"] = overview.render(public), finder.render(data)
     out["companies/data.json"], out["companies/data.csv"] = finder.to_json(data), finder.to_csv(data)
     readme = HOME / "README.md"
     out["companies/README.md"] = re.sub(re.escape(BEGIN) + ".*?" + re.escape(END), lambda _: overview.listing(public), readme.read_text(encoding="utf-8"), flags=re.S)
+    out["companies/_local/price.js"] = overview.private(every)  # 股價到哪裡才算便宜，等於目標價，只留在這台電腦
     if local:  # 最外層的 index.html 和 search.html 看到這兩個 .js，就會改用全部公司
         data = finder.pack(every, "companies/_local/")
         out["companies/_local/overview.js"], out["companies/_local/search.js"] = overview.extra(every), finder.extra(data)
@@ -859,11 +892,20 @@ def main(args):
     want, off = files(public, local), []
     for name, text in want.items():
         p = ROOT / name
+        if look and LOCAL in p.parents and not p.exists():
+            continue  # 剛下載的電腦還沒有只留在本機的檔，不算沒對上
         if (p.read_text(encoding="utf-8") if p.exists() else None) != text:
             off.append(name)
             if not look:
+                p.parent.mkdir(exist_ok=True)
                 with open(p, "w", encoding="utf-8", newline="\n") as f:
                     f.write(text)
+    # _local/ 裡已經沒有公司，卻還留著上次的整包：網頁會改用那一份舊的，所以要清掉
+    stale = [p for n in WHOLE for p in [LOCAL / n] if not local and p.exists()]
+    for p in stale:
+        off.append(link(p, ROOT))
+        if not look:
+            p.unlink()
     # 公司資料夾裡，.md 不見了卻還有 .html 的
     old = [link(p, ROOT) for f in (HOME, LOCAL) for p in f.glob("*/*.html") if p.stem == p.parent.name and link(p, ROOT) not in want]
     print(f"沒有疑慮 {len(public)} 家，還有疑慮 {len(local)} 家（companies/_local/，不進版控）。" + (("全部對上" if not off else f"沒對上 {len(off)} 個檔，請重跑一次 scripts/build.py：{'、'.join(off[:8])}") if look else f"更新 {len(off)} 個檔，從最外層的 index.html 開始看"))

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: answers-what-if-with-the-model
+expected_outcome: |
+  用資料檔裡已經有的模型試算，不是憑印象回答。說出 ROIC 從現在到第五年的變化，跟「什麼都不變」比差多少，並說這是不是影響最大的變數、離底線多遠。講清楚哪個數字是假設或代理變數。不給目標價，也不建議買賣。

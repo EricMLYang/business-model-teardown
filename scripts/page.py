@@ -127,6 +127,8 @@ svg{display:block;width:100%;height:auto}svg text{font-family:inherit;fill:var(-
 .mood{display:grid;gap:14px}.mood div{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center}
 .mood b{font-size:16px}.mood span{display:flex;gap:2px}.mood span i{font-style:normal;font-size:14.5px;padding:4px 14px;background:var(--track);color:var(--ink3)}
 .mood span i:first-child{border-radius:6px 0 0 6px}.mood span i:last-child{border-radius:0 6px 6px 0}.mood span i.on{background:var(--ink);color:var(--panel);font-weight:700}
+.fl{fill:var(--ink2);paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
+.try .fl{stroke:var(--bg)}
 .try{background:var(--bg);border-radius:12px;padding:26px 30px;display:grid;gap:16px}
 .try input{width:100%;accent-color:var(--hot);height:28px;margin:0}
 .try output{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.try output b{display:block;font-size:30px;line-height:1.25;color:var(--ink)}.try output span{font-size:15px;color:var(--ink2);line-height:1.5}
@@ -414,6 +416,11 @@ def sec_top(d, s, v):
 {worry(d)}<div class="note{" hot" if hot else ""}"><i></i><p>{t}</p></div>{f"<div>{lead}</div>" if lead else ""}{red}{tiles(d, v) or md(doc.get("ROIC", "原始數字")["raw"])}{warn_list(d, v)}{filled(d)}{extras(d, "總分", "一段總結", "紅旗", "要人判斷的兩項")}</section>'''
 
 
+def wide(text):
+    """一段字大約幾個字寬：中文算 1，英文和數字算 0.58。長條旁邊要留多少位置給數字，照這個算。"""
+    return sum(1 if ord(ch) > 0x2E80 else .58 for ch in text)
+
+
 def rank(d, peers):
     """跟同產業比 ROIC：這家用深色，其他灰色。peers：[(產業, [(名字, 連結或空, ROIC)])]"""
     out = []
@@ -421,16 +428,16 @@ def rank(d, peers):
         vs = [x[2] for x in xs]
         cap = 1.2 if sorted(vs)[-1] > 1.2 and len(vs) > 1 and sorted(vs)[-2] < sorted(vs)[-1] / 2 else 9e9  # 一家特別高時截短，別家才看得出差別
         top, low = max(0, *(min(x, cap) for x in vs)), min(0, *(max(x, -cap) for x in vs))
-        pad = 14 if low < 0 else 0
-        k = (100 - pad - 16) / ((top - low) or 1)
-        z, body = pad - low * k, ""
+        k = 100 / ((top - low) or 1)
+        z, body = -low * k, ""
+        tag = {x[2]: b.pct(x[2]) + ("…" if abs(x[2]) > cap else "") for x in xs}
+        gap = "margin:0 " + " 0 ".join(f"{max([wide(t) for x, t in tag.items() if (x < 0) == neg], default=0) + .7:.1f}em" for neg in (False, True))
         for name, to, x in sorted(xs, key=lambda x: -x[2]):
             w, me = min(abs(x), cap) * k, to is None
             left = z if x >= 0 else z - w
             who = escape(name) if me else f'<a href="{to}">{escape(name)}</a>'
-            lab = b.pct(x) + ("（太長，截短）" if abs(x) > cap else "")
-            body += f'<span class="{"me" if me else ""}">{who}</span><span class="r{" me" if me else ""}" style="--z:{z:.1f}%"><i class="{"neg" if x < 0 else ""}" style="left:{left:.1f}%;width:{max(w, .4):.1f}%"></i><b style="{f"left:calc({left + w:.1f}% + 7px)" if x >= 0 else f"right:calc({100 - left:.1f}% + 7px)"}">{lab}</b></span>'
-        out.append(f'<div><h3>跟同產業比：{escape(grp)}的 ROIC（近四季）</h3><div class="rank">{body}</div><p class="go" style="margin-top:12px"><a href="{ask(d, grp + " ROIC")}">看每一年，或換別的數字比</a>。這裡的 ROIC 一律留兩個月營收的現金當營運用，各家才比得起來。</p></div>')
+            body += f'<span class="{"me" if me else ""}">{who}</span><span class="r{" me" if me else ""}" style="--z:{z:.1f}%;{gap}"><i class="{"neg" if x < 0 else ""}" style="left:{left:.1f}%;width:{max(w, .4):.1f}%"></i><b style="{f"left:calc({left + w:.1f}% + 7px)" if x >= 0 else f"right:calc({100 - left:.1f}% + 7px)"}">{tag[x]}</b></span>'
+        out.append(f'<div><h3>跟同產業比：{escape(grp)}的 ROIC（近四季）</h3><div class="rank">{body}</div><p class="go" style="margin-top:12px"><a href="{ask(d, grp + " ROIC")}">看每一年，或換別的數字比</a>。這裡的 ROIC 一律留兩個月營收的現金當營運用，各家才比得起來。{"有…的長條太長，截短了，看數字。" if any(abs(x) > cap for x in vs) else ""}</p></div>')
     return "".join(out)
 
 
@@ -508,9 +515,9 @@ def sec_roic(d, peers=()):
         rows.sort(key=lambda r: -r[1][-1])
         flat = [v for _, vs in rows for v in vs]
         top, low = max([0, *flat]), min([0, *flat])
-        lo_pad, hi_pad = (14 if low < 0 else 0), 16
-        k = (100 - lo_pad - hi_pad) / ((top - low) or 1)
-        z = lo_pad - low * k
+        k = 100 / ((top - low) or 1)
+        z = -low * k
+        side = [max([wide(u.num(vs[-1])) for _, vs in rows if (vs[-1] < 0) == neg], default=0) + .7 for neg in (False, True)]
         body = ""
         for n, vs in rows:
             bars = ""
@@ -521,7 +528,7 @@ def sec_roic(d, peers=()):
                 if now:
                     bars += f'<b style="top:{y}px;{f"left:calc({x + w:.2f}% + 7px)" if v >= 0 else f"right:calc({100 - x:.2f}% + 7px)"}">{u.num(v)}</b>'
             t = "，".join(f"{c} {u(v)}" for c, v in zip(pair, vs))
-            body += f'<span>{escape(n)}</span><span class="r hit" style="--z:{z:.2f}%" {tip(n, t)}>{bars}</span>'
+            body += f'<span>{escape(n)}</span><span class="r hit" style="--z:{z:.2f}%;margin:0 {side[0]:.1f}em 0 {side[1]:.1f}em" {tip(n, t)}>{bars}</span>'
         leg = legend([({PREV: f"{PREV}底", TTM: "現在"}[c], "var(--ink)" if c == TTM else "var(--gray)") for c in pair])
         parts = f'<div><h3>分母裡有什麼：{u(d.ic[TTM])}</h3>{leg}<div class="hb">{body}</div></div>'
     line = [("分子：稅後營業利益", [u.num(d.nop[c]) for c in cols]), ("分母：平均投入資本", [u.num(d.avg.get(c)) for c in cols]),
@@ -574,7 +581,7 @@ def sec_biz(d):
     biz = ""
     if tot:
         body = "".join(f"<tr><td>{escape(n)}</td><td>{u.num(a)}</td><td>{b.pct(a / tot) if a else '–'}</td><td>{u.num(c)}</td><td>{b.pct(c / a) if a and c is not None else '–'}</td></tr>" for n, a, c in rows)
-        biz = f'<div><h3>錢從哪個事業來（最近一季）</h3><div class="tbl"><table class="nums"><thead><tr><th>事業</th><th>營收</th><th>占比</th><th>營業利益</th><th>利益率</th></tr></thead><tbody>{body}</tbody></table></div><div class="sub" style="margin-top:10px">{paras(doc.get("商業本質", "錢從哪個事業來"))}</div></div>'
+        biz = f'<div><h3>錢從哪個事業來</h3><div class="tbl"><table class="nums"><thead><tr><th>事業</th><th>營收</th><th>占比</th><th>營業利益</th><th>利益率</th></tr></thead><tbody>{body}</tbody></table></div><div class="sub" style="margin-top:10px">{paras(doc.get("商業本質", "錢從哪個事業來"))}</div></div>'
     pr = doc.get("商業本質", "跟誰比")
     peers = ""
     if pr["rows"]:
@@ -676,14 +683,18 @@ def loop(rows):
     return next((p for p in (walk([a]) for a in nxt) if p), None)
 
 
-def sec_cause(d):
-    rows, more = d.doc.get("因果")["rows"], extras(d, "因果", "最重要的一圈")
-    if not rows and not more:
+def sec_cause(d, model=None):
+    from causal import PARTS
+    rows, more = d.doc.get("因果")["rows"], extras(d, "因果", "最重要的一圈", *PARTS)
+    if not rows and not more and not model:
         return ""
     out = []
     for r in rows:
         neg = r.get("方向") in ("−", "-", "－")
         out.append(f'<div class="cause"><b>{escape(r.get("原因", ""))} ↑ → {escape(r.get("推動", ""))} {"↓" if neg else "↑"}</b><p>{inl(r.get("為什麼", ""))}</p><span class="when">{escape(r.get("多久反映", ""))}{"後反映" if re.match(r"[0-9幾]", r.get("多久反映", "")) else ""}</span><span>{tag(r.get("證據"))}</span></div>')
+    if model and model.ok:
+        import causal_page
+        return causal_page.section(model, head(d, "因果"), "".join(out), paras(d.doc.get("因果", "最重要的一圈")), more)
     lp = loop(rows)
     ring = ""
     if lp:
@@ -754,9 +765,12 @@ def sec_price(d, s):
             p = min(100, max(0, (real - lo) / (hi - lo) * 100))
             fill = "var(--cool)" if p <= 0 else "var(--gray)" if p >= 100 or s["odds"] <= 0 else f"linear-gradient(90deg,var(--gray) {p:.0f}%,var(--cool) {p:.0f}%)"
             cols.append((lab, [(w, b.pct(w) if w >= .005 else "0%", fill, b.pct(w, 1), f"十年平均每年成長 {lab}% 的公司")]))
-        real_txt = "" if s["implied"] >= .8 else f"，扣掉通膨是 {b.pct(s['implied'] - d.cpi, 1)}"
-        base = f'''<div><h3>要賺到 {b.pct(d.req)}，公司得做到多少</h3><p class="read">本業利益十年平均每年要成長 <b>{b.rate(s["implied"])}</b>{real_txt}。歷史上，{d.peer[1]}的公司，<b>{b.few(s["odds"]).strip()}</b>十年平均長得這麼快。</p>
-<div style="margin-top:18px">{legend([("做到過", "var(--cool)"), ("沒做到", "var(--gray)")])}{columns(cols, 150)}<p class="sub" style="margin-top:8px">橫軸：十年平均每年營收成長幾 %，扣掉通膨。營業利益率用 {b.pct(s["base_margin"])} 起算；如果守得住近四季的 {b.pct(d.mar[TTM])}，每年要成長 {b.rate(s["implied_now"])}。</p></div></div>'''
+        real_txt = "" if s["implied"] >= .8 else f"，扣掉通膨後是每年 {b.signed(s['implied'] - d.cpi, 1)}"
+        same = "" if s["implied"] == s["implied_now"] else f"；如果守得住近四季的 {b.pct(d.mar[TTM])}，{b.must(s['implied_now'])}"
+        base = f'''<div><h3>要賺到 {b.pct(d.req)}，公司得做到多少</h3><p class="read">本業利益十年平均<b>{b.must(s["implied"])}</b>{real_txt}。歷史上，{d.peer[1]}的公司<b>{b.few(s["odds"]).strip()}</b>做到過。</p>
+<div style="margin-top:18px">{legend([("做到過", "var(--cool)"), ("沒做到", "var(--gray)")])}{columns(cols, 150)}<p class="sub" style="margin-top:8px">橫軸：十年平均每年營收成長幾 %，扣掉通膨。營業利益率用 {b.pct(s["base_margin"])} 起算{same}。</p></div></div>'''
+    elif TTM in d.mar and d.mar[TTM] <= 0:
+        base = '<p class="read">本業還在虧，算不出股價要求公司長多快。</p>'
     # 三種情境
     scn = ""
     if s["scen"]:
@@ -787,30 +801,37 @@ def sec_price(d, s):
         if d.chg is not None:
             r.append(one("過去一年", b.signed(d.chg), "熱" if d.chg >= .5 else "冷" if d.chg <= -.2 else "普通", "跌 20% 以上算冷，漲 50% 以上算熱"))
         mood = f'<div><h3>市場情緒：越冷分數越高</h3><div class="mood">{"".join(r)}</div></div>'
-    # 換股價試算
-    js, opt = "", []
-    for i, t in d.steps():
-        p = d.price * i / 100
-        opt.append([f"{p:,.0f}", f"{t['total']} 分，{t['grade']}", b.rate(t["implied"]), b.pct(t["ret"], 1), "有紅旗，最高只到 C。" if t["red"] else ""])
-    data = json.dumps(opt, ensure_ascii=False).replace("</", "<\\/")
-    now = opt[70]
-    js = f'''<div class="try"><div><h3 style="margin:0">如果股價變成別的數字</h3><p class="sub">只換股價，其他假設不動。<span id="note">{now[4]}</span></p></div><input id="px" type="range" min="0" max="{len(opt) - 1}" value="70" aria-label="股價">
+    # 換股價試算：評過分的才有
+    js, lad = "", ""
+    if s["rated"]:
+        opt = []
+        for i, t in d.steps():
+            p = d.price * i / 100
+            opt.append([f"{p:,.0f}", f"{t['total']} 分，{t['grade']}", b.rate(t["implied"]), b.pct(t["ret"], 1), "有紅旗，最高只到 C。" if t["red"] else ""])
+        data = json.dumps(opt, ensure_ascii=False).replace("</", "<\\/")
+        now = opt[70]
+        js = f'''<div class="try"><div><h3 style="margin:0">如果股價變成別的數字</h3><p class="sub">只換股價，其他假設不動。<span id="note">{now[4]}</span></p></div><input id="px" type="range" min="0" max="{len(opt) - 1}" value="70" aria-label="股價">
 <output for="px"><span><b id="op">{now[0]}</b>股價</span><span><b id="ot">{now[1]}</b>總分和等級</span><span><b id="og">{now[2]}</b>本業利益每年要成長</span><span><b id="om">{now[3]}</b>三種情境加權，每年賺</span></output><button id="back" type="button">回到現在的股價</button></div><script type="application/json" id="ladder">{data}</script>'''
+        lad = '<div class="tbl"><table class="nums"><thead><tr><th>股價</th><th>總分</th><th>等級</th></tr></thead><tbody>' + "".join(f'<tr class="{"hl" if r["lo"] <= d.price <= r["hi"] else ""}"><td>{r["lo"]:,.0f} 到 {r["hi"]:,.0f}</td><td>{r["k"][0]}</td><td>{r["k"][1]}</td></tr>' for r in d.ladder()) + "</tbody></table></div>"
     think = doc.get("股價和市場", "市場現在在想什麼")
     think = f'<div><h3>市場現在在想什麼</h3>{paras(think)}</div>' if think["text"] else ""
-    lad = '<div class="tbl"><table class="nums"><thead><tr><th>股價</th><th>總分</th><th>等級</th></tr></thead><tbody>' + "".join(f'<tr class="{"hl" if r["lo"] <= d.price <= r["hi"] else ""}"><td>{r["lo"]:,.0f} 到 {r["hi"]:,.0f}</td><td>{r["k"][0]}</td><td>{r["k"][1]}</td></tr>' for r in d.ladder()) + "</tbody></table></div>"
-    more = fold("市場資料", grid(doc.get("股價和市場", "市場資料")["rows"], "stack")) + fold("假設", grid(doc.get("股價和市場", "假設")["rows"], "stack")) + fold("各個股價的總分", lad)
-    return f'<section id="s6">{head(d, "股價和市場")}{top}{base}{scn}<div class="two">{mult}{mood}</div>{think}{js}<div>{more}</div></section>'
+    side = f'<div class="two">{mult}{mood}</div>' if mult or mood else ""
+    more = fold("市場資料", grid(doc.get("股價和市場", "市場資料")["rows"], "stack")) + fold("假設", grid(doc.get("股價和市場", "假設")["rows"], "stack")) + (fold("各個股價的總分", lad) if lad else "")
+    return f'<section id="s6">{head(d, "股價和市場")}{top}{base}{scn}{side}{think}{js}<div>{more}</div></section>'
 
 
 # ---------- 7 到 9 ----------
-def sec_rest(d, s, err, warn, name, sig):
+def sec_rest(d, s, err, warn, name, sig, model=None):
+    import causal_page
+    from causal import WATCHING
     doc = d.doc
     rows = doc.get("接下來看什麼")["rows"]
     keep = [k for k in (rows[0] if rows else ()) if any(r[k] not in ("", "還沒寫", b.TODO) for r in rows)]  # 整欄都還沒寫的，頁面上不佔位置
-    nxt = grid([{k: r[k] for k in keep} for r in rows], "stack") + paras(doc.get("接下來看什麼")) + extras(d, "接下來看什麼")
+    nxt = grid([{k: r[k] for k in keep} for r in rows], "stack") + paras(doc.get("接下來看什麼")) + extras(d, "接下來看什麼", WATCHING)
     if nxt and d.scen:
         nxt = '<p class="read">「就算錯」指的是上面的「中」情境錯了。</p>' + nxt
+    if model and model.ok:
+        nxt = causal_page.watch(model) + (f"<div><h3>會到期的判斷</h3>{nxt}</div>" if nxt else "")
     watch = f'<section id="s7">{head(d, "接下來看什麼")}{nxt}</section>' if nxt else ""
     # 範本以外的整節：一小節一個可以打開的段落
     for sec, subs in doc.sec.items():
@@ -826,7 +847,7 @@ def sec_rest(d, s, err, warn, name, sig):
     chips = "".join(f'<span class="{"" if v else "no"}">{escape(n)}{"" if v else "：還缺"}</span>' for n, v in fill)
     notes = "".join(f"<li>{escape(k)}：{escape(x)}</li>" for k, xs in (("要改", err), ("注意", warn)) for x in xs)
     rule = grid([{"項目": a["name"], "怎麼算": r} for a, r in zip(s["items"], RULES)], "stack")
-    rule = f'<div>{fold("十項怎麼算", rule)}</div>' if s["cap"] else ""
+    rule = f'<div>{fold("十項怎麼算", rule)}</div>' if s["rated"] else ""
     src = f'<ol class="src">{src}</ol>' if src else '<p class="read">還沒有來源。</p>'
     return watch + mine + f'''<section id="s9">{head(d, "來源")}{src}
 <div><h3>該寫的有沒有寫：{ok}／{len(fill)}</h3><p class="sub" style="margin-bottom:12px">只看有沒有寫，不看寫得好不好。</p><div class="done">{chips}</div>{f"<ul>{notes}</ul>" if notes else ""}</div>
@@ -848,20 +869,24 @@ RULES = [
 ]
 
 
-def render(d, s, err, warn, name, sig, v, peers=()):
+def render(d, s, err, warn, name, sig, v, peers=(), model=None):
     """v 是 metrics.values() 算好的數字，peers 是同產業的 ROIC。"""
-    f, rated = d.doc.front, bool(s["cap"])
+    f, rated = d.doc.front, s["rated"]
     title = " ".join(x for x in dict.fromkeys((f.get("中文名"), f.get("公司"))) if x) or name
     top = sec_total(d, s, warn) + (f"<section>{al}</section>" if (al := warn_list(d, v)) else "") if rated else sec_top(d, s, v)
-    body = top + sec_roic(d, peers) + sec_biz(d) + sec_cause(d) + sec_unknown(d) + sec_price(d, s) + sec_rest(d, s, err, warn, name, sig)
+    body = top + sec_roic(d, peers) + sec_biz(d) + sec_cause(d, model) + sec_unknown(d) + sec_price(d, s) + sec_rest(d, s, err, warn, name, sig, model)
     nav = [(f"s{i}", t) for i, t in ((2, "ROIC"), (3, "商業本質"), (4, "因果"), (5, "看不準的地方"), (6, "股價和市場"), (7, "接下來看什麼"))]
     nav += [(x, x.split("（")[0][:10]) for x in d.doc.sec if x not in KNOWN] + [("s8", "你的看法"), ("s9", "來源")]
     nav = "".join(f'<a href="#{i}">{escape(t)}</a>' for i, t in nav if f'id="{escape(i, quote=True)}"' in body)
+    more = ""
+    if model and model.ok:
+        import causal_page
+        more = causal_page.CSS
     who = escape(f.get("公司") or name) if rated else escape(f.get("中文名") or f.get("公司") or name)
     mark = f'　{s["grade"]}　{s["total"]} 分' if rated else ""
     return f'''<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>{escape(title)} {"評分表" if rated else "公司頁"}</title><style>{CSS}</style></head><body>
+<title>{escape(title)} {"評分表" if rated else "公司頁"}</title><style>{CSS}{more}</style></head><body>
 <nav class="nav" aria-label="章節"><div><a href="{d.up}index.html">← 全部公司</a><a href="#s1" style="opacity:1"><b>{who}{mark}</b></a>{nav}<a href="{ask(d, f.get("中文名") or f.get("公司") or name)}">查數字</a></div></nav>
 <main>{body}</main><div id="tip" role="status"></div><script>{JS}</script></body></html>
 '''

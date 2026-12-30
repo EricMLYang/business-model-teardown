@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: compares-two-companies
+expected_outcome: |
+  用兩家資料檔裡的同一組變數來比，先對齊口徑（都用近四季），指出差在多賣的錢留下多少，以及壓著的錢，並說哪一段有直接證據、哪一段是推論。至少提一個別的解釋，和看什麼數字分得出來。
