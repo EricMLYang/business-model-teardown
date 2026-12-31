@@ -10,7 +10,7 @@
     index.html、search.html         總覽、查數字
     companies/data.json、data.csv   整包資料
     companies/_local/               還有疑慮的公司，格式一樣，不進版控
-    companies/_local/price.js       股價到哪裡才算便宜，等於目標價，只留在這台電腦
+    .internal/price.js              股價到哪裡才算便宜，等於目標價，只留在這台電腦
 
 只用 Python 內建功能，不用安裝東西。評分規則的說明在 companies/README.md。門檻都是下面的常數，改這裡，所有檔會一起變。
 """
@@ -703,6 +703,14 @@ def worth(d, s):
             f"- 扣掉通膨後，{d.peer[1]}的公司{few(s['odds'])}做到過。" if s["odds"] is not None else "- 對照組算不出來。", ""]
 
 
+def told(model, d):
+    """因果模型算出來的，和審核的結果。"""
+    if not model:
+        return []
+    import review
+    return model.lines() + (review.lines(model, d) if model.ok else [])
+
+
 def block(d, s, err, warn, model=None):
     u, g = d.u, d.g
     lo, hi = summary_lines(d, s)
@@ -735,7 +743,7 @@ def block(d, s, err, warn, model=None):
     if f:
         p += ["**看不準的地方，影響由大到小**（跟「中」情境比，五年後的價值差多少）", "",
               table(["因子", "哪一種", "往壞", "往好"], [[a["name"], a["kind"], signed(a["lo"]), signed(a["hi"])] for a in f]), ""]
-    p += model.lines() if model else []
+    p += told(model, d)
     miss = [n for n, ok in fill if not ok]
     p.append(f"**完整度 {len(fill) - len(miss)}／{len(fill)}**（只看有沒有寫，不看寫得好不好）" + (f"，還缺：{'、'.join(miss)}。" if miss else "。"))
     p += [""] + [f"- 要改：{e}" for e in err] + [f"- 注意：{w}" for w in warn] + ([""] if err or warn else []) + [END]
@@ -759,7 +767,7 @@ def brief(d, s, v, err, warn, model=None):
     if al:
         p += ["**程式從數字看到，值得問一句為什麼**", "", *[f"- {n}：{t}" for n, t in al], ""]
     fill = needs(d)
-    p += model.lines() if model else []
+    p += told(model, d)
     miss = [n for n, ok in fill if not ok]
     p.append(f"**完整度 {len(fill) - len(miss)}／{len(fill)}**（只看有沒有寫，不看寫得好不好）" + (f"，還缺：{'、'.join(miss)}。" if miss else "。"))
     p += [""] + [f"- 要改：{e}" for e in err] + [f"- 注意：{w}" for w in warn] + ([""] if err or warn else []) + [END]
@@ -771,6 +779,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 HOME = ROOT / "companies"      # 沒有疑慮的公司，一家一個資料夾
 LOCAL = HOME / "_local"        # 還有疑慮的公司，格式一樣，不進版控
 WHOLE = ("overview.js", "search.js", "data.json", "data.csv")   # 程式寫在 _local/ 的整包：全部公司，含有疑慮的
+PRICE = ".internal/price.js"   # 股價到哪裡才算便宜，等於目標價，只留在這台電腦
 
 
 def sheets(folder):
@@ -861,7 +870,7 @@ def files(public, local):
     out["companies/data.json"], out["companies/data.csv"] = finder.to_json(data), finder.to_csv(data)
     readme = HOME / "README.md"
     out["companies/README.md"] = re.sub(re.escape(BEGIN) + ".*?" + re.escape(END), lambda _: overview.listing(public), readme.read_text(encoding="utf-8"), flags=re.S)
-    out["companies/_local/price.js"] = overview.private(every)  # 股價到哪裡才算便宜，等於目標價，只留在這台電腦
+    out[PRICE] = overview.private(every)
     if local:  # 最外層的 index.html 和 search.html 看到這兩個 .js，就會改用全部公司
         data = finder.pack(every, "companies/_local/")
         out["companies/_local/overview.js"], out["companies/_local/search.js"] = overview.extra(every), finder.extra(data)
@@ -892,7 +901,7 @@ def main(args):
     want, off = files(public, local), []
     for name, text in want.items():
         p = ROOT / name
-        if look and LOCAL in p.parents and not p.exists():
+        if look and (name == PRICE or LOCAL in p.parents) and not p.exists():
             continue  # 剛下載的電腦還沒有只留在本機的檔，不算沒對上
         if (p.read_text(encoding="utf-8") if p.exists() else None) != text:
             off.append(name)

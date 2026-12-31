@@ -1,10 +1,18 @@
-"""把 causal.py 算好的結果排成公司頁第 4 節的圖和表，還有第 7 節要盯的變數。只排版，不算。"""
+"""把 causal.py 和 review.py 算好的結果排成公司頁「因果和推論」的圖和表。只排版，不算。
+
+  how    錢是怎麼來的：因果圖、哪一件事影響最大、自己動動看
+  after  推下去會怎樣：壞一年跟一直壞、三種情境、到時候兩堆錢長怎樣
+  doubt  哪裡可能看錯：先弄清楚哪一件、別種解釋、五項審核
+  watch  要盯的變數
+"""
 import json
 from html import escape
 from itertools import combinations
 
 import build as b
+import review
 from causal import OTHER, SELF, code, points, show
+from money import coin, looks
 from page import fold, grid, inl, legend, paras, tag, tip, wide
 
 CSS = """
@@ -27,8 +35,13 @@ CSS = """
 .try .btns{display:flex;flex-wrap:wrap;gap:8px}.try .btns button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .res{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;font-size:15px;color:var(--ink2);line-height:1.5}.res b{display:block;font-size:28px;line-height:1.25;color:var(--ink)}
 .eye td:nth-child(-n+2){white-space:nowrap}
-@media(max-width:900px){.tor{grid-template-columns:1fr}.tor .div{margin:4px 4.4em}.trio,.duo,.knobs{grid-template-columns:1fr}.cmap svg{min-width:820px}}
-@media(max-width:620px){.res{grid-template-columns:1fr 1fr}.knobs{gap:16px}}
+.fut{display:grid;gap:0}.fut>div{display:grid;grid-template-columns:4.5em minmax(0,1fr) 6.5em;gap:0 20px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15.5px}.fut>div>b{font-size:16.5px}.fut .r{display:grid;gap:3px}.fut .r span{display:flex;align-items:center;gap:8px;font-size:14.5px;line-height:16px;white-space:nowrap}.fut .r i{height:13px;border-radius:0 4px 4px 0;min-width:2px}.fut .v{text-align:right;font-weight:700;font-size:17px}
+.fun{display:grid;gap:0}.fun>div{display:grid;grid-template-columns:15em minmax(0,1fr) 8.6em 17em;gap:2px 20px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.5}.fun b{font-size:16px;font-weight:600;line-height:1.45}.fun .r{position:relative;height:18px}.fun .r i{position:absolute;top:2px;height:14px;border-radius:4px;background:var(--gray)}.fun .now .r i{background:var(--ink)}.fun .r::before{content:"";position:absolute;left:50%;top:-13px;bottom:-13px;border-left:1.5px dashed var(--ink2)}.fun b small{display:block;font-size:14px;font-weight:400;color:var(--ink2)}.fun .v{font-weight:700;white-space:nowrap}.fun p{color:var(--ink2);font-size:14.5px;line-height:1.55}
+.use{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px}.use>div{border-top:3px solid var(--ink);padding-top:10px}.use>div.no{border-top-color:var(--gray)}.use span{font-size:15px;color:var(--ink2)}.use b{display:block;font-size:21px;line-height:1.4}.use .no b{color:var(--ink2)}.use p{font-size:15px;color:var(--ink2);line-height:1.6;margin-top:4px}
+.look{border-collapse:separate;border-spacing:3px;font-size:16px}.look th{font-weight:600;font-size:15px;text-align:center;padding:6px 14px;border:0;color:var(--ink)}.look tbody th,.look thead tr:last-child th:first-child{text-align:left;padding-left:0}.look th small{display:block;font-size:13.5px;font-weight:400;color:var(--ink2)}.look td{text-align:center;vertical-align:middle;padding:10px 20px;border:0;border-radius:6px;min-width:7.5em;font-weight:600}.look td{white-space:nowrap}.look td.me{box-shadow:inset 0 0 0 2px var(--ink)}.look thead td{min-width:0}
+.ver{display:grid;gap:0}.ver>div{display:grid;grid-template-columns:3.4em 8em minmax(0,1fr);gap:2px 16px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line);font-size:16px}.ver em{font-style:normal;font-size:14px;font-weight:600;text-align:center;border-radius:6px;padding:2px 0;background:var(--track);color:var(--ink2)}.ver em.no{background:none;box-shadow:inset 0 0 0 1.5px var(--hot);color:var(--ink)}.ver p{color:var(--ink2);font-size:15.5px;line-height:1.6}
+@media(max-width:900px){.fun>div{grid-template-columns:minmax(0,1fr) 8.6em}.fun>div>b,.fun p{grid-column:1/-1}.fun .r::before{top:-1px;bottom:-1px}.tor{grid-template-columns:1fr}.tor .div{margin:4px 4.4em}.trio,.duo,.knobs{grid-template-columns:1fr}.cmap svg{min-width:820px}}
+@media(max-width:620px){.use{grid-template-columns:1fr;gap:16px}.look td{min-width:0;padding:9px 8px;font-size:14.5px}.look th{padding:5px 6px;font-size:14px}.ver>div{grid-template-columns:3.4em 1fr}.ver>div>p{grid-column:1/-1}.res{grid-template-columns:1fr 1fr}.knobs{gap:16px}}
 """
 HOT, COOL, GRAY, INK = "var(--hot)", "var(--cool)", "var(--gray2)", "var(--ink)"
 DASH = {"代理變數": "8 5", "假設": "2 5"}
@@ -420,18 +433,35 @@ def stories(m):
     return f'<div><h3>幾件事一起發生會怎樣</h3><div class="duo"><div>{svg}</div><div style="display:grid;gap:10px">{talk(m, "什麼都不變")}{mean(m)}</div></div><div class="trio" style="margin-top:26px">{"".join(cards)}</div><div style="margin-top:18px">{fold("每一年的數字", tables)}</div></div>'
 
 
+def future(m, d):
+    """三種情境走到最後，每收 100 元留下多少、壓著多少。同一個刻度，藍的除以灰的就是 ROIC。"""
+    xs = looks(d)
+    if not xs or not m.stories or xs[-1].press <= 0:
+        return ""
+    x, out = xs[-1], []
+    out.append((x.label, x.nop / x.rev * 100, x.press / x.rev * 100, x.nop / x.press))  # 現在用財報的數字，跟最上面那張圖一樣
+    for name, o in [("不變", m.base)] + [(s["name"], s["out"]) for s in m.stories]:
+        rev, nop, cap = o["營收"][-1] * m.per, o["稅後營業利益"][-1] * m.per, (o["投入資本"][-1] + o["投入資本"][-2]) / 2
+        if rev <= 0 or cap <= 0:
+            return ""
+        out.append((name, nop / rev * 100, cap / rev * 100, o["ROIC"][-1]))
+    top = max(max(abs(k), c) for _, k, c, _ in out) or 1
+    bar = lambda v, color, t: f'<span><i style="width:calc((100% - 8.5em) * {max(abs(v), 0) / top:.4f});background:{color}"></i>{t}</span>'
+    body = "".join(f'<div><b>{escape(n)}</b><div class="r">{bar(k, HOT if k < 0 else COOL, ("虧 " if k < 0 else "留下 ") + coin(abs(k)) + " 元")}{bar(c, "var(--gray)", f"壓著 {coin(c)} 元")}</div><span class="v">{b.pct(r)}</span></div>' for n, k, c, r in out)
+    return f'<div><h3>推下去之後，兩堆錢各變多少</h3><p class="read" style="margin-bottom:6px">跟最上面同一種畫法：{m.end()}每收 100 元，留下多少、要壓著多少。藍的除以灰的，就是右邊的 ROIC。</p><div class="fut">{body}</div></div>'
+
+
 def mean(m):
     x = m.mean and m.mean.get(m.by)
     return f'<p class="read">三種照機率加權，{m.what()}是 {fmt(m)(x)}。機率是人估的，拿來比大小就好。</p>' if x is not None and m.mean else ""
 
 
-def shaky(m):
-    """哪裡還不可靠：最該先查的，和拿過去試算。"""
-    say = talk(m, "最該先查清楚", "拿過去試算")
-    if m.past:
-        rows = [{"年度": r["year"], "模型算的營業利益率": b.pct(r["mine"], 1), "實際": b.pct(r["true"], 1), "差": points(r["mine"] - r["true"])} for r in m.past["rows"]]
-        say += fold("每一年差多少", grid(rows, "nums"))
-    return f'<div><h3>這個模型哪裡還不可靠</h3><div style="display:grid;gap:8px">{say}</div></div>' if say else ""
+def tested(m):
+    """拿過去試算：這個結構以前準不準。沒做過就不佔位置。"""
+    if not m.past:
+        return ""
+    rows = [{"年度": r["year"], "模型算的營業利益率": b.pct(r["mine"], 1), "實際": b.pct(r["true"], 1), "差": points(r["mine"] - r["true"])} for r in m.past["rows"]]
+    return f'<div><h3>拿過去試算，準不準</h3>{talk(m, "拿過去試算")}{fold("每一年差多少", grid(rows, "nums"))}</div>'
 
 
 def details(m):
@@ -495,20 +525,90 @@ def play(m):
     return page, "{" + engine(m) + f"const P={json.dumps(data, ensure_ascii=False)};" + UI + "}"
 
 
+# ---------- 哪裡可能看錯 ----------
+def trusted(m, d):
+    """現在可以拿這份因果說什麼：方向、主角、幅度；五項審核和要補的收在下面。"""
+    items, todo = review.review(m, d)
+    uses = "".join(f'<div class="{"" if ok else "no"}"><span>{n}：{review.PLAIN[n]}</span><b>{review.USES[n][0 if ok else 1]}</b><p>{inl(say)}</p></div>' for n, ok, say in review.trust(m, todo))
+    body = "".join(f'<div><em class="{"" if x.ok else "no"}">{"過" if x.ok else "要補"}</em><b>{escape(x.name)}</b><p>{inl(x.ask)}{inl(x.say)}。</p></div>' for x in items)
+    lst = "".join(f"<li>{inl(f.text)}</li>" for f in todo)
+    more = fold(f"五項審核過了 {sum(x.ok for x in items)} 項，要補的有 {len(todo)} 件", f'<div class="ver">{body}</div>' + (f'<h4 style="margin:20px 0 6px">要補的，越上面影響越大</h4><ol>{lst}</ol>' if lst else "")
+                + '<p class="sub" style="margin-top:12px">程式只看得到影響的大小、證據的標籤和範圍寬不寬。過，只代表沒抓到問題；道理通不通、出處是不是真的那樣寫，還要人看。</p>')
+    return f'<div id="trust"><h3>這份因果，現在可以拿來說什麼</h3><div class="use">{uses}</div><div style="margin-top:20px">{more}</div></div>'
+
+
+def brief(m, d):
+    """圖下面的一行：這張圖可以信到哪裡。"""
+    todo = review.review(m, d)[1]
+    return '<p class="sub">這張圖現在能拿來說什麼：' + "；".join(f'{review.PLAIN[n]}，<b>{review.USES[n][0 if ok else 1]}</b>' for n, ok, _ in review.trust(m, todo)) + '。<a href="#trust">為什麼</a></p>'
+
+
+def funnel(m):
+    """現在的範圍有多寬，一件一件弄清楚之後剩多寬。"""
+    mid, sd, xs = review.learn(m)
+    if not xs or not sd:
+        return ""
+    F, k, plus = fmt(m), 50 / (sd * 1.04), lambda v: m.gap(v).lstrip("+")
+    row = lambda name, v, text, cls="": f'<div class="{cls}"><b>{name}</b><div class="r"><i style="left:{50 - v * k:.2f}%;width:{max(2 * v * k, .6):.2f}%"></i></div><span class="v">上下 {plus(v)}</span><p>{text}</p></div>'
+    body = row("現在", sd, f"大約在 {review.to(F(mid - sd), F(mid + sd))}；什麼都不變是 {F(m.base[m.by][-1])}", "now")
+    for i, (v, p, left, where, much) in enumerate(xs):
+        text = "；".join(x for x in (inl(where), f"算變了：{inl(much)}" if much and much != b.TODO else "") if x) or "還沒列在要盯的變數"
+        body += row(f"{'' if i else '看準'}{'再加上' if i else ''}「{escape(v.name)}」<small>占不確定的 {b.pct(p)}</small>", left, text)
+    return f'<div><h3>先弄清楚哪一件，範圍縮最多</h3><p class="read" style="margin-bottom:6px">{m.what()}現在只說得出一個範圍。照這個順序去查，縮得最快。</p><div class="fun">{body}</div><p class="sub" style="margin-top:10px">這是最好的情況：要把那件事每一{m.era}都看準。查一次多半只排除其中一頭。算法是每一件事各有四分之一的機會往壞、四分之一往好，彼此不相干；真的一起壞的時候會更寬，所以只拿來排先後，不是預測。</p></div>'
+
+
+def lookup(m):
+    """最不確定的兩件事放在一起：拿到數字就對這張表。"""
+    t = review.cross(m)
+    if not t:
+        return ""
+    v, w, vs, ws, out = t
+    F, now = fmt(m), m.base[m.by][0]
+    flat = [o for r in out for o in r if o is not None]
+    top, low = max(flat + [now]), min(flat + [now])
+    def cell(o, me):
+        if o is None:
+            return "<td>–</td>"
+        k = (o - now) / ((top - now) if o > now else (now - low) or 1) if o != now else 0
+        paint = f"background:color-mix(in srgb,var(--{'cool' if k > 0 else 'hot'}) {abs(k) * 42:.0f}%,var(--panel))"
+        return f'<td style="{paint}"{" class=me" if me else ""}>{F(o)}</td>'
+    all_, tiny = [o - now for o in flat], m.tiny
+    sure = "每一格都比現在低：要等的不是方向，是差多少。" if max(all_) < -tiny else "每一格都比現在高：要等的不是方向，是差多少。" if min(all_) > tiny else ""
+    word = lambda t, x: "現在" if x == t.now else "往壞" if x == t.bad else "往好"
+    head = "".join(f"<th>{show(y, w.unit)}<small>{word(w, y)}</small></th>" for y in ws)
+    body = "".join(f"<tr><th>{show(x, v.unit)}<small>{word(v, x)}</small></th>{''.join(cell(o, x == v.now and y == w.now) for y, o in zip(ws, r))}</tr>" for x, r in zip(vs, out))
+    return f'<div><h3>拿到數字，就對這張表</h3><p class="read" style="margin-bottom:12px">最不確定的兩件事放在一起，其他都停在現在。格子裡是{m.what().strip()}，現在是 {F(now)}：比它高是藍的，低是橘的。{sure}</p><div class="tbl"><table class="look"><thead><tr><td></td><th colspan="{len(ws)}">{escape(w.name)}</th></tr><tr><th>{escape(v.name)}</th>{head}</tr></thead><tbody>{body}</tbody></table></div></div>'
+
+
+def rivals(m):
+    other = m.doc.get("因果", OTHER)
+    return f'<div><h3>同一件事，還有別種解釋嗎</h3>{grid(other["rows"], "stack")}{paras(other)}</div>' if other["rows"] else ""
+
+
 # ---------- 給 page.py 用 ----------
-def section(m, title, proof, text, more):
-    """第 4 節。title 是標題，proof 是原本的因果清單，text 是最重要的一圈，more 是其他小節。"""
+def how(m, d, title):
+    """錢是怎麼來的。回傳 (卡片, 網頁程式)。"""
     svg, keys, end = draw(m)
     say = json.dumps(info(m, end), ensure_ascii=False).replace("</", "<\\/")
     page, js = play(m)
-    other = m.doc.get("因果", OTHER)
-    other = f'<div><h3>同一件事，還有別種解釋嗎</h3>{grid(other["rows"], "stack")}{paras(other)}</div>' if other["rows"] else ""
     chart = f'<div><h3>錢是怎麼來的</h3><p class="read" style="margin-bottom:14px">從左邊的原因，一路推到右邊的 ROIC。點一個方塊，看它怎麼算、根據什麼、會帶動誰。</p><div class="cmap">{svg}</div>{keys}<div class="info" id="cd" style="margin-top:14px" aria-live="polite"></div></div><script type="application/json" id="ci">{say}</script>'
-    return f'<section id="s4">{title}{tiles(m)}{chart}{tornado(m)}{page}{moving(m)}{ring(m, text)}{stories(m)}{other}{shaky(m)}{more}<div>{fold("有證據的原因，一條一條看", proof) if proof else ""}{details(m)}</div></section><script>{js}{{{MAP}}}</script>'
+    return f'<section id="s4">{title}<div>{tiles(m)}<div style="margin-top:14px">{brief(m, d)}</div></div>{chart}{tornado(m)}{page}</section>', f"{js}{{{MAP}}}"
+
+
+def after(m, d, text, more):
+    """推下去會怎樣。more 是範本以外的小節，像對到哪些規律。"""
+    F = fmt(m)
+    a, z, ends = m.base[m.by][0], m.base[m.by][-1], [s["end"] for s in m.stories if s["end"] is not None]
+    say = f"什麼都不變，{m.what()}{'還是' if F(a) == F(z) else '是'} {F(z)}" + (f"；三種情境從 {review.to(F(min(ends)), F(max(ends)))}" if ends else "")
+    return f'<section id="after"><div><p class="name">推下去會怎樣</p><h2>{escape(say)}</h2></div>{stories(m)}{future(m, d)}{moving(m)}{ring(m, text)}{more}</section>'
+
+
+def folds(m, proof):
+    return f'<div>{fold("有證據的原因，一條一條看", proof) if proof else ""}{details(m)}</div>'
 
 
 def watch(m):
-    """第 7 節：要盯的變數。"""
+    """接下來看什麼：要盯的變數。"""
     rows = []
     for x in m.watch:
         r, v = x["r"], x["v"]

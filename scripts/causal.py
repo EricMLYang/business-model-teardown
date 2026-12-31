@@ -876,7 +876,7 @@ class Causal:
         big = self.base["ROIC"][0] is not None and self.base["ROIC"][0] > HUGE
         note = "" if self.by == "ROIC" else f"ROIC 現在是 {show(self.base['ROIC'][0], '%')}，再高或低一點都看不出差別，所以這裡改看稅後營業利益。" if big else "投入資本很小，或算出來是負的，ROIC 會變成沒有意義的數字，所以這裡改看稅後營業利益。"
         go = f"到{self.end()}還是差不多，{self.val(z)}" if flat else f"會從 {self.val(a)}{' ' if self.by == 'ROIC' else ''}{'升到' if z > a else '降到'}{self.end()}的 {self.val(z)}"
-        out.append(("什麼都不變", [f"變數全部停在現在，{by}{go}{self.dip()}。{note}"]))
+        out.append(("什麼都不變", [f"從近四季的平均開始，變數全部停住不動，{by}{go}{self.dip()}。{note}"]))
         if t:
             x, say = t[0], []
             side = lambda r, k: f"{'往壞' if k == 'bad' else '往好'}到 {show(getattr(r['v'], k), r['v'].unit)}，{self.say(r[k])}"

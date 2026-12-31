@@ -1,4 +1,4 @@
-"""跨公司的計算，照四個目的分：看懂生意差在哪、挑想深入的公司、等好公司變便宜、看什麼會弄壞它。只算，不排版。
+"""跨公司的計算，照三個目的分：看懂產業、挑想理解的公司、找好公司看股價。只算，不排版。
 
 門檻和算法寫在 companies/README.md。亂數的起點固定，同一份資料每次算出來都一樣。
 """
@@ -7,7 +7,7 @@ import math
 import random
 import re
 from itertools import combinations
-from statistics import mean, median
+from statistics import mean, median, pstdev
 from typing import NamedTuple
 
 import build as b
@@ -35,7 +35,22 @@ def known(c):
     return TTM in c.d.avg_keep
 
 
-# ---------- 一、看懂生意差在哪 ----------
+def turns(d, col):
+    a = d.avg_keep.get(col)
+    return d.g("營收", col) / a if a and a > 0 else None
+
+
+over = lambda n: lambda d, col: None if d.g(n, col) is None or not d.g("營收", col) else d.g(n, col) / d.g("營收", col)
+house = lambda d, col: tied(d, col, "廠房設備", "租賃資產")
+
+
+def norm(d, f):
+    """平常的樣子：五年中位數。不到三年就是 None。"""
+    x = [v for v in (f(d, y) for y in d.fy) if v is not None]
+    return median(x) if len(x) >= YEARS else None
+
+
+# ---------- 一、看懂產業：產業之間、同產業之間，差在哪 ----------
 SAME, FAR = .10, 2        # ROIC 差一成以內算差不多，留下的錢差兩倍以上算做法不同
 CLEAR = 1.5               # 另一邊也差到 1.5 倍，才值得多講一句
 
@@ -122,7 +137,137 @@ def reason(c, side):
     return max(said, key=lambda t: len(set(re.findall(WORDS[side], t))))
 
 
-# ---------- 二、挑想深入的公司 ----------
+# ---------- 一、看懂產業：拿掉產業標籤，照錢長什麼樣子分 ----------
+ALIKE = .8                # 換了各種算法，八成以上都分在一起，才算同一組
+CUTS = (5, 6, 7)          # 切成幾組都試過
+PRESS = {"開根號": lambda x: [math.sqrt(max(v, 0)) for v in x], "取對數": lambda x: [math.log(max(v, 0) + .02) for v in x], "換成名次": lambda x: rank(x)}  # 免得一家特別大，就把整把尺帶走
+SHAPE = [                 # 每收 100 元的七個數字：叫什麼, 特別高怎麼說, 特別低怎麼說
+    ("毛利", "毛利高", "毛利低"), ("費用", "費用高", "費用低"), ("廠房和店面", "廠房店面多", "幾乎沒廠房"), ("存貨", "存貨多", "幾乎沒存貨"),
+    ("客戶欠款", "客戶欠得多", "很快收到錢"), ("併購商譽", "買公司多", "幾乎沒買公司"), ("供應商先墊", "供應商墊得多", "供應商墊得少")]
+
+
+def shape(c):
+    """平常每收 1 元的樣子，照 SHAPE 的順序：五年中位數；不到三年的看近四季。只用每家都有公布的，研發不是每家都分開列。"""
+    cost = lambda d, y: None if d.g("毛利", y) is None or d.mar.get(y) is None else max(over("毛利")(d, y) - d.mar[y], 0)
+    fs = [over("毛利"), cost, house] + [lambda d, y, n=n: tied(d, y, n) for n in ("存貨", "應收帳款", "商譽和無形資產", "應付帳款")]
+    return [next((v for v in (norm(c.d, f), f(c.d, TTM)) if v is not None), 0) for f in fs]
+
+
+def flat(rows, how):
+    """每一欄換成同一把尺：平均 0、標準差 1。"""
+    cols = []
+    for x in zip(*rows):
+        x = PRESS[how](x)
+        m, sd = mean(x), pstdev(x) or 1
+        cols.append([(v - m) / sd for v in x])
+    return [list(r) for r in zip(*cols)]
+
+
+def ruler(X, n=2):
+    """主成分：把好幾個數字壓成一兩把尺，盡量留住各家的差別。回傳 [(留住幾成, 每個數字占多少)]。"""
+    p, out = len(X[0]), []
+    C = [[sum(r[a] * r[z] for r in X) / len(X) for z in range(p)] for a in range(p)]
+    whole = sum(C[k][k] for k in range(p))
+    for _ in range(n):
+        v = [1 / (k + 1) for k in range(p)]
+        for _ in range(500):
+            w = [sum(C[a][z] * v[z] for z in range(p)) for a in range(p)]
+            size = math.sqrt(sum(x * x for x in w)) or 1
+            w = [x / size for x in w]
+            done = max(abs(x - y) for x, y in zip(v, w)) < 1e-10
+            v = w
+            if done:
+                break
+        big = max(v, key=abs)
+        v = [x if big > 0 else -x for x in v]  # 方向固定，每次畫出來才一樣
+        out.append((size / whole, v))
+        C = [[C[a][z] - size * v[a] * v[z] for z in range(p)] for a in range(p)]
+    return out
+
+
+def merge(X, cuts=CUTS):
+    """由近到遠一對一對併起來（華德法），回傳切成幾組時各是誰。"""
+    box, mid, out = {k: [k] for k in range(len(X))}, {k: x[:] for k, x in enumerate(X)}, {}
+    far = lambda a, z: len(box[a]) * len(box[z]) / (len(box[a]) + len(box[z])) * sum((p - q) ** 2 for p, q in zip(mid[a], mid[z]))
+    while len(box) > min(cuts):
+        a, z = min(combinations(sorted(box), 2), key=lambda t: far(*t))
+        n, k = len(box[a]), len(box[z])
+        mid[a] = [(p * n + q * k) / (n + k) for p, q in zip(mid[a], mid.pop(z))]
+        box[a] += box.pop(z)
+        if len(box) in cuts:
+            out[len(box)] = [x[:] for x in box.values()]
+    return out
+
+
+class Alike(NamedTuple):
+    axis: dict      # {公司: 在主要那把尺上的位置}
+    load: list      # 那把尺：[(哪個數字, 占多少)]，由大到小
+    share: tuple    # 第一、第二把尺各留住幾成差別
+    luck: tuple     # 數字打散重算，碰巧最多能留住幾成
+    groups: list    # [[公司]]：換了各種算法都在一起的
+    alone: list     # 找不到長得像的
+    pairs: tuple    # 同產業有幾對, 其中長得像的, 長得像的共有幾對, 其中跨產業的
+    tie: float      # 那把尺和 ROIC 的排名相關
+    ways: int       # 試了幾種分法
+    spot: dict      # {公司: 七個數字各排在全部公司的哪裡，0 到 1}
+    near: dict      # {兩家: 有多像，0 是最像的一對，1 是最不像的}
+
+
+@functools.lru_cache(None)
+def alike(pool):
+    """照錢長什麼樣子分，不看產業。
+
+    自動分群很容易換個算法就換一批人，所以三種壓法、拿掉任何一個數字、切成五到七組，全部試過，八成以上都分在一起的才算一組。
+    """
+    who = [c for c in pool if known(c)]
+    if len(who) < 2 * FEW:
+        return None
+    rows = [shape(c) for c in who]
+    n, p = len(who), len(SHAPE)
+    same, ways = [[0] * n for _ in who], 0
+    for how in PRESS:
+        for skip in (None, *range(p)):
+            for part in merge(flat([[v for k, v in enumerate(r) if k != skip] for r in rows], how)).values():
+                ways += 1
+                for g in part:
+                    for a in g:
+                        for z in g:
+                            same[a][z] += 1
+    box = [[k] for k in range(n)]
+    while True:
+        close, a, z = max((min(same[x][y] for x in box[a] for y in box[z]), -a, -z) for a, z in combinations(range(len(box)), 2))
+        if close < ALIKE * ways:
+            break
+        box[-a] += box.pop(-z)
+    X = flat(rows, "換成名次")
+    (s1, v1), (s2, _) = ruler(X)
+    rnd, luck = random.Random(0), []
+    for _ in range(200):
+        luck.append([s for s, _ in ruler(flat([*zip(*(rnd.sample(x, n) for x in zip(*rows)))], "換成名次"))])
+    axis = {c: sum(x * w for x, w in zip(r, v1)) for c, r in zip(who, X)}
+    field = lambda c: {g for g, _ in c.groups if g != "還沒分類"}
+    pair = [(field(who[a]) & field(who[z]), any(a in g and z in g for g in box)) for a, z in combinations(range(n), 2)]
+    got = [(axis[c], at(c, "ROIC")) for c in who if at(c, "ROIC") is not None]
+    top = lambda g: -max(at(who[k], "ROIC") or -9 for k in g)
+    gap = sorted((math.dist(X[a], X[z]), a, z) for a, z in combinations(range(n), 2))
+    near = {frozenset((who[a], who[z])): k / (len(gap) - 1) for k, (_, a, z) in enumerate(gap)}
+    return Alike(axis, sorted(((name, w) for (name, *_), w in zip(SHAPE, v1)), key=lambda t: -t[1]), (s1, s2), tuple(max(x) for x in zip(*luck)),
+                 [sorted((who[k] for k in g), key=lambda c: -(at(c, "ROIC") or -9)) for g in sorted(box, key=lambda g: (-len(g), top(g))) if len(g) > 1], [who[g[0]] for g in box if len(g) == 1],
+                 (sum(bool(f) for f, _ in pair), sum(bool(f) and s for f, s in pair), sum(s for _, s in pair), sum(s and not f for f, s in pair)), corr(*(rank(x) for x in zip(*got))), ways,
+                 {c: [(v - .5) / n for v in x] for c, x in zip(who, zip(*(rank(x) for x in zip(*rows))))}, near)
+
+
+def looks_like(A, g, few=3):
+    """這幾家共同的樣子：只講每一家都站在同一邊的，離中間最遠的先講。"""
+    got = []
+    for k, (_, high, less) in enumerate(SHAPE):
+        x = [A.spot[c][k] - .5 for c in g]
+        if min(x) >= .1 or max(x) <= -.1:
+            got.append((-min(map(abs, x)), k, high if x[0] > 0 else less))
+    return "、".join(t for _, k, t in sorted(sorted(got)[:few], key=lambda t: t[1]))
+
+
+# ---------- 二、挑想理解的公司：特色 ----------
 class Trait(NamedTuple):
     """一種特色：現在過線就算有；五年中位數也過線，才算平常就這樣。"""
     key: str
@@ -134,13 +279,6 @@ class Trait(NamedTuple):
     ask: str       # 拆這種公司，先問什麼
 
 
-def turns(d, col):
-    a = d.avg_keep.get(col)
-    return d.g("營收", col) / a if a and a > 0 else None
-
-
-over = lambda n: lambda d, col: None if d.g(n, col) is None or not d.g("營收", col) else d.g(n, col) / d.g("營收", col)
-house = lambda d, col: tied(d, col, "廠房設備", "租賃資產")
 TRAITS = [
     Trait("keep", "特別賺錢", .20, 1, "元", lambda d, col: d.nop[col] / d.g("營收", col) if col in d.nop else None, "景氣變差時，這個利潤守得住嗎？"),
     Trait("gm", "毛利高", .60, 1, "%", over("毛利"), "客戶為什麼不換掉它？換一次要多痛？"),
@@ -151,12 +289,6 @@ TRAITS = [
     Trait("lab", "研發重", .20, 1, "元", over("研發"), "研發停一年，會少掉什麼？"),
     Trait("buy", "併購多", .50, 1, "元", lambda d, col: tied(d, col, "商譽和無形資產"), "買來的生意，賺回付出去的錢了嗎？"),
 ]
-
-
-def norm(d, f):
-    """平常的樣子：五年中位數。不到三年就是 None。"""
-    x = [v for v in (f(d, y) for y in d.fy) if v is not None]
-    return median(x) if len(x) >= YEARS else None
 
 
 def trait(c, t):
@@ -170,49 +302,161 @@ def trait(c, t):
     return now, u, u is not None and t.sign * u >= t.sign * t.line
 
 
-def shortlist(pool):
-    """一種特色先拆一家，產業不重複。先求每種特色都有人，再求有賺錢，最後才比誰離門檻最遠。
-
-    現在和平常取比較不特別的那個來比，免得挑到剛好碰上好年份的。
-    """
-    pick = []
-    for t in TRAITS:
-        x = {}
-        for c in pool:
-            got = trait(c, t)
-            if got and got[2]:
-                x[c] = min(abs(math.log(max(v, 1e-4) / t.line)) for v in got[:2])
-        top = max(x.values(), default=1) or 1
-        pick.append([(c, v / top) for c, v in sorted(x.items(), key=lambda kv: -kv[1])])
-
-    @functools.lru_cache(None)
-    def best(k, used):
-        if k == len(pick):
-            return 0, ()
-        out = (lambda r: (r[0], (None, *r[1])))(best(k + 1, used))  # 這種特色找不到不重複的，就空著
-        for c, v in pick[k]:
-            g = c.groups[0][0]
-            if g not in used:
-                s, rest = best(k + 1, used | {g})
-                s += v + 100 + 10 * (c.d.nop[TTM] > 0)
-                if s > out[0] + 1e-9:
-                    out = (s, (c, *rest))
-        return out
-
-    return [(t, c) for t, c in zip(TRAITS, best(0, frozenset())[1]) if c]
-
-
 low = lambda c: (at(c, "ROIC") or 0)
 has = lambda c, key: any(trait(c, t) for t in TRAITS if t.key == key)
-ODD = [  # 跟直覺相反的：叫什麼, 誰算, 先問什麼
-    ("要一直蓋，還是很賺", lambda c: has(c, "heavy") and has(c, "keep"), "憑什麼蓋了就用得滿？"),
-    ("毛利很高，本業卻虧錢", lambda c: has(c, "gm") and c.d.nop[TTM] < 0, "錢花去哪了，停得下來嗎？"),
-    ("沒什麼資產，轉得又快，還是不賺", lambda c: has(c, "light") and has(c, "fast") and 0 < low(c) < b.ROIC_MID, "那錢被誰拿走了？"),
-    ("毛利不高，ROIC 卻有兩位數", lambda c: (at(c, "毛利率") or 1) < .35 and low(c) >= .10, "薄利怎麼變成高報酬？"),
-]
 
 
-# ---------- 三、等好公司變便宜 ----------
+# ---------- 二、挑想理解的公司：說不通的事 ----------
+WIDE, CLOSE = 3, .25       # 錢長得像（全部配對裡最像的四分之一），ROIC 卻差三倍以上，才值得問
+SWING, STEP = 2, .10      # 換一種算法，ROIC 差兩倍、而且差 10 點以上才列
+
+
+class Puzzle(NamedTuple):
+    """一件說不通的事。a、z 是擺在一起就看得出矛盾的兩個數字：(數字, 是什麼)。"""
+    who: tuple      # 哪幾家，主角在前
+    a: tuple
+    z: tuple
+    say: str
+    loud: float     # 有多醒目，0 到 1
+    tag: str        # 接在公司名字後面的短字
+
+
+class Kind(NamedTuple):
+    """一種反直覺，出現在好幾家身上就值得當成規律去查。"""
+    name: str
+    ask: str        # 拆的時候先問什麼
+    model: bool     # 財報上就看得到，還是要用因果模型往後推才看得到
+    items: list
+
+
+def yuan(v):
+    """每收 100 元裡的幾元。"""
+    t = f"{abs(v) * 100:.0f}" if abs(v) >= .0995 else f"{abs(v) * 100:.1f}"
+    return ("虧 " if v < 0 else "") + t + " 元"
+
+
+def then(name, rest):
+    """名字後面接話，英文名字才空一格。"""
+    return name + (" " if name[-1:].isascii() else "") + rest
+
+
+def back_(c):
+    return "虧錢" if c.d.nop[TTM] < 0 else b.pct(at(c, "ROIC")) if at(c, "ROIC") is not None else "–"
+
+
+def same_money(pool):
+    """錢長得像，報酬差好幾倍。每一組挑一對：在全部的配對裡算像的，而且報酬差最多。"""
+    got, A = [], alike(tuple(pool))
+    for g in A.groups if A else ():
+        best = None
+        for a, z in combinations(g, 2):  # g 已經照 ROIC 由高到低排
+            lose = z.d.nop[TTM] <= 0
+            if low(a) >= b.ROIC_MID and A.near[frozenset((a, z))] <= CLOSE and (lose or low(a) >= WIDE * low(z)):
+                far = 1 if lose else min(1, math.log(low(a) / low(z)) / math.log(30))
+                best = max(best or (0,), (far, -A.near[frozenset((a, z))], a, z), key=lambda t: t[:2])
+        if best:
+            far, _, a, z = best
+            x, y = hundred(a), hundred(z)
+            say = lambda c, v: then(c.name, f"{'留下 ' if v['keep'] >= 0 else ''}{yuan(v['keep'])}，" + (f"壓著 {yuan(v['press'])}" if v["press"] > 0 else "不用自己壓錢"))
+            got.append(Puzzle((a, z), (back_(a), f"{a.name} ROIC"), (back_(z), f"{z.name} ROIC"), f"平常都是{looks_like(A, (a, z))}。現在每收 100 元，{say(a, x)}；{say(z, y)}", far, f"{back_(a)} 對 {back_(z)}".replace("對 虧", "對虧")))
+    return got
+
+
+def other_way(pool):
+    """報酬一樣，做法相反。"""
+    got = []
+    for a, z in twins(pool):
+        x, y = hundred(a), hundred(z)
+        got.append(Puzzle((a, z), (yuan(x["keep"]), f"{a.name}每收 100 元留下"), (yuan(y["keep"]), f"{z.name}每收 100 元留下"),
+                          f"ROIC 都在 {b.pct((low(a) + low(z)) / 2)} 上下：{then(a.name, '只壓著')} {yuan(x['press'])}，靠轉得快；{then(z.name, '壓著')} {yuan(y['press'])}", min(1, y["keep"] / x["keep"] / 6), f"留下 {yuan(x['keep']).removesuffix(' 元')} 對 {yuan(y['keep'])}"))
+    return got
+
+
+def recount(pool):
+    """同一筆生意，換一種算法，報酬差好幾倍。"""
+    import money
+    got = []
+    for c in pool:
+        year, rows = money.views(c.d)
+        far = [(abs(math.log(r / rows[0][1])), n, r, t) for n, r, gap, t in rows[1:] if r > 0 and rows[0][1] > 0 and abs(gap) >= STEP and not n.startswith("供應商")]
+        if far and max(far)[0] >= math.log(SWING):
+            k, n, r, t = max(far)
+            got.append(Puzzle((c,), (b.pct(rows[0][1]), f"{year} 的 ROIC"), (b.pct(r), n), t, min(1, k / math.log(8)), f"{b.pct(rows[0][1])} → {b.pct(r)}"))
+    return got
+
+
+def self_move(pool, up):
+    """什麼都不變，報酬自己會動。"""
+    got = []
+    for c in modeled(pool):
+        x = drift(c)
+        if x and (x[1] - x[0]) * (1 if up else -1) >= DRIFT:
+            a, z, earn, put = x
+            say = "本業從虧錢變賺錢" if a < 0 < z else f"獲利{more(earn)}，投入的錢{more(put)}" if None not in (earn, put) else ""
+            got.append(Puzzle((c,), (b.pct(a), "ROIC，現在"), (b.pct(z), "五年後"), say, min(1, abs(z - a) * 3), f"{b.pct(a)} → {b.pct(z)}"))
+    return got
+
+
+more = lambda v: f"{'多' if v >= 0 else '少'} {b.pct(abs(v))}"
+
+
+def told(pool, *kinds):
+    """各家模型自己看到的，一家一件。"""
+    import review
+    got = []
+    for c in modeled(pool):
+        xs = [f for f in review.finds(c.model) if f.kind in kinds and f.a]
+        if xs:
+            also = [n for f in xs[1:] for n in re.findall(r"^「(.+?)」", f.say)]
+            got.append(Puzzle((c,), xs[0].a, xs[0].z, xs[0].say + (f"。「{'」「'.join(also)}」也是" if also else ""), xs[0].loud, re.match(r"「(.+?)」", xs[0].say)[1]))
+    return got
+
+
+def odd(pool, f, a, z, tag):
+    """跟常識相反的。離常識愈遠的排前面：看後面那個數字。"""
+    got = [Puzzle((c,), a(c), z(c), "", abs(hundred(c)["keep"]), tag(c)) for c in pool if known(c) and f(c)]
+    top = max((p.loud for p in got), default=1) or 1
+    return [p._replace(loud=.5 * p.loud / top) for p in got]
+
+
+def puzzles(pool):
+    """[Kind]，每一種裡面醒目的排前面。沒有公司的那一種不列。"""
+    keep, gm, roic = (lambda c: (yuan(hundred(c)["keep"]), "每收 100 元留下")), (lambda c: (b.pct(at(c, "毛利率")), "毛利率")), (lambda c: (back_(c), "ROIC"))
+    built = lambda c: (yuan(house(c.d, TTM)), "每收 100 元，壓在廠房設備的")
+    fast = lambda c: (f"{turns(c.d, TTM):.1f} 倍", "投入 1 元，一年做幾元生意")
+    lose = lambda c: (yuan(hundred(c)["keep"]), "每收 100 元")
+    out = [
+        Kind("錢長得像，報酬差好幾倍", "長得這麼像，差在哪一步？", False, same_money(pool)),
+        Kind("什麼都不變，報酬自己往下", "哪一筆已經花掉的錢，還沒算進來？", True, self_move(pool, False)),
+        Kind("大家盯的數字，不決定報酬", "那它決定什麼？真正決定報酬的是哪一個？", True, told(pool, "決定要多少錢，不決定報酬", "大家會看，其實不重要")),
+        Kind("賺得更多，報酬卻更低", "多賺的那一塊，花了多少錢才換到？", True, told(pool, "賺得多，報酬反而低", "多了反而不好")),
+        Kind("換一種算法，報酬差好幾倍", "哪一種算法，才是這門生意真正的報酬？", False, recount(pool)),
+        Kind("報酬一樣，做法相反", "兩種做法，哪一種比較難被搶走？", False, other_way(pool)),
+        Kind("什麼都不變，報酬自己往上", "是真的變好，還是投入的錢自己變少？", True, self_move(pool, True)),
+        Kind("一個數字就翻過來", "它現在離那條線多遠，誰決定它？", True, told(pool, "一個數字就翻過來")),
+        Kind("要一直蓋，還是很賺", "憑什麼蓋了就用得滿？", False, odd(pool, lambda c: has(c, "heavy") and has(c, "keep"), built, keep, lambda c: f"廠房壓 {built(c)[0]}，留下 {keep(c)[0]}")),
+        Kind("毛利很高，本業卻虧錢", "錢花去哪了，停得下來嗎？", False, odd(pool, lambda c: has(c, "gm") and c.d.nop[TTM] < 0, gm, lose, lambda c: f"毛利 {gm(c)[0]}，{lose(c)[0]}")),
+        Kind("沒什麼資產、轉得又快，還是不賺", "那錢被誰拿走了？", False, odd(pool, lambda c: has(c, "light") and has(c, "fast") and 0 < low(c) < b.ROIC_MID, fast, roic, lambda c: f"一年轉 {fast(c)[0]}，ROIC {back_(c)}")),
+        Kind("毛利不高，ROIC 卻有兩位數", "薄利怎麼變成高報酬？", False, odd(pool, lambda c: (at(c, "毛利率") or 1) < .35 and low(c) >= .10, gm, roic, lambda c: f"毛利 {gm(c)[0]}，ROIC {back_(c)}")),
+    ]
+    return [k._replace(items=sorted(k.items, key=lambda p: -p.loud)) for k in out if k.items]
+
+
+def start_with(kinds, top=6):
+    """先拆哪幾家：一種反直覺挑最醒目的一件，公司和產業都不重複。回傳 [(Kind, Puzzle)]。"""
+    out, used, field = [], set(), set()
+    for k in kinds:
+        for p in k.items:
+            g = p.who[0].groups[0][0]
+            if len(out) < top and not used & set(p.who) and g not in field:
+                out.append((k, p))
+                used |= set(p.who)
+                field.add(g)
+                break
+    return out
+
+
+# ---------- 三、找好公司，看股價 ----------
 ALMOST = .12              # ROIC 到這裡，算差一點就過線
 CASH, DEBT = .80, 3       # 收得到的現金至少是淨利的八成；淨負債不超過三年的本業獲利
 
@@ -292,6 +536,48 @@ def price_at(c, grow):
     return p if p > 0 else None
 
 
+COUNTED = ["壞情境也撐得住", "中情境就撐得住", "要好情境才撐得住", "連好情境都不夠"]   # 現在的股價算進了哪一種情境
+RUN = 1.5                 # 每年要長一倍半以上，就當作撐不住
+
+
+def still(c, name):
+    """照這個情境走完五年，之後五年每年還要長多少，才撐得住現在的股價。
+
+    算法跟第 6 節的「股價的要求」一樣，只是前五年換成模型自己算出來的現金。走到第五年還在虧，或長再快也不夠，都是 inf；沒有股價是 None。
+    """
+    d, m = c.d, c.model
+    if not c.s["cap"] or c not in modeled([c]):
+        return None
+    o = next(s["out"] for s in m.stories if s["name"] == name)
+    r, gt, ev, cash, n5 = d.req, d.gt, c.s["ev"] * d.u.k / b.Unit(m.money).k, o["留下的現金"], o["稅後營業利益"][-1]
+    if n5 <= 0:
+        return math.inf
+    back = min(.5, max(r, d.med_own or 0))
+    first = sum((cash[t] - cash[t - 1]) / (1 + r) ** t for t in range(1, len(cash)))
+
+    def worth(g):
+        n, v = n5, first
+        for y in range(len(cash), 11):
+            x = n * (1 + g)
+            v += (x - max(x - n, 0) / back) / (1 + r) ** y
+            n = x
+        return v + n * (1 + gt) * (1 - gt / back) / (r - gt) / (1 + r) ** 10
+
+    lo, hi = -.5, RUN
+    if ev >= worth(hi):
+        return math.inf
+    for _ in range(50 if ev > worth(lo) else 0):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if worth(mid) < ev else (lo, mid)
+    return lo
+
+
+def counted(c):
+    """現在的股價算進了哪一種情境：0 到 3，照 COUNTED；沒有股價是 None。撐得住，是之後五年要的成長，同規模的公司有一半做得到。"""
+    x = [still(c, n) for n in ("壞", "中", "好")]
+    return None if None in x else next((k for k, g in enumerate(x) if g <= half(c.d)), 3)
+
+
 def luck(pool, line=GOOD, times=2000):
     """把每一年的 ROIC 在公司之間打散重排，看碰巧能有幾家年年過線。回傳（實際幾家, 碰巧平均幾家, 碰巧也有這麼多的機率）。"""
     who = [{cal(c.d, y): ok for y, ok in passed(c.d, line).items()} for c in pool if known(c)]
@@ -312,7 +598,7 @@ def luck(pool, line=GOOD, times=2000):
     return real, mean(got), sum(g >= real for g in got) / times
 
 
-# ---------- 四、看什麼會弄壞它：把各家第 4 節的模型放在一起 ----------
+# ---------- 二和三都會用：把各家第 4 節的模型放在一起 ----------
 DRIFT = .03               # 什麼都不變，最後 ROIC 自己差 3 點以上，才算會動
 LEVERS = [                # 影響最大的變數是哪一種：叫什麼, 名字長什麼樣, 要看什麼。由上往下，先符合的算
     ("拿多少錢去買", r"併購|資本支出|買資產", "下一筆併購或資本支出花多少"),
@@ -365,9 +651,11 @@ def split(d, y):
 
 
 def wide(pool):
-    """情境的範圍夠不夠寬：拿過去真的發生過的變動，跟「壞到好」比。回傳 [(實際差多少, 壞, 好)]，和 ROIC 比壞情境還慘的公司：主要是不是投入的錢變多、變多的是不是買公司。
-    一年：每家每一年的營業利益率變動，對情境的第 1 年。五年：最早那年到近四季，對情境的最後一年。"""
-    one, five, roic, worse = [], [], 0, []
+    """情境的範圍夠不夠寬：拿過去真的發生過的變動，跟「壞到好」比。回傳 (一年, 五年, 幾家算得出 ROIC, 比壞情境還慘的公司, 幾次不能比)。
+    前兩個是 [(實際差多少, 壞, 好)]。一年：每家每一年的營業利益率變動，對情境的第 1 年。五年：最早那年到近四季，對情境的最後一年。
+    一年的只比「現在再來一次，還在過去走過的高低之間」的：現在就在最高點的公司，過去往上的那幾次不能拿來說「好」寫得太保守。
+    比壞情境還慘的公司看 ROIC：主要是不是投入的錢變多、變多的是不是買公司。"""
+    one, five, roic, worse, skip = [], [], 0, [], 0
     for c in modeled(pool):
         m, d = c.model, c.d
 
@@ -376,7 +664,11 @@ def wide(pool):
             return None if None in x else (min(x[:-1]) - x[-1], max(x[:-1]) - x[-1])
         got = lambda f: [y for y in d.years if f.get(y) is not None]
         ys = got(d.mar)
-        one += [(d.mar[z] - d.mar[a], *gap("營業利益率", m.per)) for a, z in zip(ys, ys[1:])]
+        now, past, lim = m.base["營業利益率"][0], [d.mar[y] for y in ys], gap("營業利益率", m.per)
+        if lim and past:
+            step = [d.mar[z] - d.mar[a] for a, z in zip(ys, ys[1:])]
+            can = [x for x in step if min(past) <= now + x <= max(past)]
+            one, skip = one + [(x, *lim) for x in can], skip + len(step) - len(can)
         if len(ys) > YEARS:
             five.append((d.mar[TTM] - d.mar[ys[0]], *gap("營業利益率", -1)))
         ys, g = got(d.roic), gap("ROIC", -1)
@@ -386,7 +678,8 @@ def wide(pool):
                 earn, spent = split(d, ys[0])
                 more, paid = (g_(TTM) - g_(ys[0]) for g_ in (d.ic.get, lambda y: d.g("商譽和無形資產", y) or 0))
                 worse.append((c, spent < earn, more > 0 and paid > more / 2))
-    return one, five, roic, worse
+    return one, five, roic, worse, skip
+
 
 # ---------- 哪些數字靠得住 ----------
 LAGS = (1, 2, 3)

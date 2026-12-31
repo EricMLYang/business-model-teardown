@@ -1,4 +1,8 @@
-"""把 build.py 算好的結果排成一頁 .html。只排版，不算分。"""
+"""把 build.py 算好的結果排成一頁 .html。只排版，不算分。
+
+最上面是總結。下面照想事情的順序分五塊，每一塊回答一個問題，名字跟 method/README.md 的三個角度一樣：
+因果和推論 → 現在賺不賺 → 能賺多久 → 最後歸誰 → 市場相信什麼。資料檔的節和順序不變，這裡只是換個順序排。
+"""
 import json
 import re
 from html import escape
@@ -61,10 +65,8 @@ sup{font-size:12.5px;line-height:0;margin-left:2px}sup a{text-decoration:none;co
 .lv i{display:flex;gap:2px}.lv i u{width:22px;height:10px;background:var(--track)}.lv i u:first-child{border-radius:3px 0 0 3px}.lv i u:last-child{border-radius:0 3px 3px 0}.lv i u.f{background:var(--ink)}
 .lv em{width:9px;height:9px;border-radius:50%;background:var(--hot)}
 .tag{display:inline-block;font-size:13.5px;line-height:1.4;color:var(--ink2);background:var(--track);border-radius:5px;padding:2px 8px;font-weight:500;white-space:nowrap;vertical-align:2px}
-.eq{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:12px 22px;align-items:center}
-.eq>span{font-size:30px;color:var(--ink3);text-align:center}
 .big{font-size:46px;font-weight:700;line-height:1.15}.big small{font-size:18px;font-weight:600;margin-left:4px}
-.eq p:not(.big),.fact p:not(.big){font-size:15.5px;line-height:1.6;color:var(--ink2)}
+.fact p:not(.big){font-size:15.5px;line-height:1.6;color:var(--ink2)}
 .chart{position:relative}
 .cols{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
 .withref .cols{margin-right:92px}
@@ -82,13 +84,6 @@ sup{font-size:12.5px;line-height:0;margin-left:2px}sup a{text-decoration:none;co
 .ref b{position:absolute;right:0;top:-3.1em;width:86px;font-size:14px;line-height:1.4;text-align:left;font-weight:600;color:var(--ink2)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px;color:var(--ink2);margin-bottom:10px;line-height:1.5}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
-.hb{display:grid;grid-template-columns:9em 1fr;gap:10px 16px;font-size:16px;align-items:center;line-height:1.4}
-.hb .r{position:relative;height:34px}
-.hb .r i{position:absolute;height:15px;border-radius:0 4px 4px 0}.hb .r i.neg{border-radius:4px 0 0 4px}
-.hb .r b{position:absolute;font-size:14px;line-height:15px;font-weight:600;white-space:nowrap}
-.hb .r::before{content:"";position:absolute;left:var(--z);top:-5px;bottom:-5px;border-left:1px solid var(--gray)}
-.seg{display:flex;gap:2px;height:28px}
-.seg span{border-radius:4px;font-size:15px;font-weight:700;line-height:28px;padding-left:9px;min-width:3px}
 .tbl{overflow-x:auto;margin:0 -4px;padding:0 4px}
 table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.55}
 th{text-align:left;font-weight:600;color:var(--ink3);font-size:14px;border-bottom:1.5px solid var(--ink);padding:8px 14px 8px 0;white-space:nowrap;vertical-align:bottom}
@@ -161,18 +156,21 @@ ol.src{padding-left:2em;margin:0}ol.src li{font-size:15.5px}
 .rank .r b{position:absolute;line-height:20px;font-size:15px;font-weight:600;white-space:nowrap}
 .md{display:grid;gap:12px}.md p,.md li{font-size:16px;color:var(--ink2);max-width:46em;text-wrap:pretty}.md h4{margin:8px 0 0;font-size:16.5px}.md ul,.md ol{margin:0;padding-left:1.3em}.md blockquote{margin:0;padding-left:16px;border-left:3px solid var(--line)}
 .go{font-size:15px;color:var(--ink2)}
+.grp{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:36px 4px 2px;padding-top:16px;border-top:3px solid var(--ink)}.grp h2{font-size:32px}.grp>p{font-size:17px;color:var(--ink2)}
+.grp nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:2px 18px;font-size:15px}.grp nav a{color:var(--ink2)}.grp~section h2{font-size:25px}
+.dims{display:grid;grid-template-columns:minmax(0,1.25fr) repeat(4,minmax(0,1fr));gap:0 26px}.dim{display:grid;grid-template-rows:subgrid;grid-row:span 4;gap:0;align-content:start;text-decoration:none;border-top:3px solid var(--ink);padding-top:12px}.dim>b{font-size:17px;line-height:1.5}.dim>strong{font-size:25px;line-height:1.4;text-wrap:balance}.dim>small{font-size:14px;color:var(--ink3);line-height:1.5}.dim>p{margin-top:8px;font-size:15px;line-height:1.6;color:var(--ink2)}.dim:hover>b{text-decoration:underline}
 @media(max-width:900px){
 .tiles{grid-template-columns:1fr 1fr}
 .two,.qa{grid-template-columns:1fr}.top{grid-template-columns:1fr}.wide{display:none}
 section{padding:30px 22px;gap:30px}main{padding:12px 10px 40px;gap:10px}
 h1{font-size:30px}h2{font-size:24px}.grade .l{font-size:140px}
+.grp{margin-top:24px}.grp h2{font-size:27px}.grp nav{margin-left:0;width:100%}.grp~section h2{font-size:22px}.dims{grid-template-columns:1fr;gap:16px}.dim{grid-template-rows:none;grid-row:auto;grid-template-columns:1fr auto;gap:0 14px;align-items:baseline;border-top-width:2px;padding-top:10px}.dim>small{grid-column:1/-1}.dim>p{grid-column:1/-1;margin-top:3px}
 .unk{grid-template-columns:1fr}.cause{grid-template-columns:auto 1fr}.cause b,.cause p{grid-column:1/-1}.scale .key .long{display:none}
 }
 @media(max-width:620px){
 .tiles{gap:8px}.tile{padding:14px 14px 12px}.tile>b{font-size:27px}.tile>p{font-size:14px;min-height:0}.ask div{grid-template-columns:1fr}
-.eq{grid-template-columns:1fr;gap:6px}.eq>span{text-align:left;font-size:24px;line-height:1.2}
 .grade .l{font-size:112px}.grade .n{font-size:46px}.lead{font-size:17.5px}
-.scn .row{grid-template-columns:1fr}.scn p{grid-column:1}.hb{grid-template-columns:6.6em 1fr;font-size:15px}
+.scn .row{grid-template-columns:1fr}.scn p{grid-column:1}
 .try{padding:20px 18px}.try output{grid-template-columns:1fr 1fr}.mood div{grid-template-columns:1fr}.mood span i{flex:1;text-align:center}
 .withref .cols{margin-right:70px}.ref b{width:66px;font-size:13px}.plot .c{width:20px}.plot .c.s{width:13px}.plot .c b{font-size:14px}.col .x{font-size:13px}
 .stack thead{display:none}.stack tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}.stack td[data-h]::before{content:attr(data-h) "："; color:var(--ink3)}
@@ -196,8 +194,12 @@ s.addEventListener('input',f);q('back').addEventListener('click',()=>{s.value=z;
 
 
 # ---------- 小工具 ----------
+PART = {"1": "總分", "2": "ROIC", "3": "商業本質", "4": "因果", "5": "看不準的地方", "6": "股價和市場", "7": "接下來看什麼"}   # 資料檔的節 → 頁面上連到哪一段
+
+
 def inl(s):
     s = escape(b.clean(s))
+    s = re.sub(r"第 ([1-7]) 節", lambda m: f'<a href="#s{m[1]}">「{PART[m[1]]}」</a>', s)  # 頁面的順序跟資料檔不同，寫編號會找不到
     s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+|(?:\.\./)+[^)\s]+)\)", r'<a href="\2">\1</a>', s)
     s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
     return re.sub(r" ?((?:\[\d+\])+)", lambda m: "<sup>" + "".join(f'<a href="#ref{n}" aria-label="來源 {n}">{n}</a>' for n in re.findall(r"\d+", m[1])) + "</sup>", s)
@@ -480,21 +482,15 @@ def sec_total(d, s, warn):
 
 
 # ---------- 2 ROIC ----------
-def sec_roic(d, peers=()):
+def sec_roic(d):
     u, g = d.u, d.g
     cols = d.show
     if not cols:
         why = paras(d.doc.get("ROIC", "看這些數字要知道")) + extras(d, "ROIC", "原始數字", "看這些數字要知道")
         return "" if not why and not d.doc.finding.get("ROIC") else f'<section id="s2">{head(d, "ROIC", "ROIC：投入的錢賺回多少")}{why}</section>'
-    last, first = cols[-1], cols[0]
+    last = cols[-1]
     keep = lambda c: d.nop[c] / g("營收", c) * 100
     turn = lambda c: g("營收", c) / d.avg[c] if d.avg.get(c, 0) > 0 else None
-    eq = ""
-    if turn(last) and last in d.roic:
-        old = lambda t: f"{first} 是 {t}" if first != last and turn(first) and first in d.roic else ""
-        eq = f'''<div class="eq"><div><p>每收 100 元，稅後留下</p><p class="big">{b.yuan(keep(last))}<small>元</small></p><p>{old(f"{b.yuan(keep(first))} 元")}</p></div><span>×</span>
-<div><p>每 1 元資本，一年做</p><p class="big">{turn(last):.1f}<small>元生意</small></p><p>{old(f"{turn(first) or 0:.1f} 元")}</p></div><span>＝</span>
-<div><p>每投入 100 元，一年賺回（ROIC）</p><p class="big">{b.yuan(d.roic[last] * 100)}<small>元</small></p><p>{old(f"{b.yuan(d.roic.get(first, 0) * 100)} 元")}</p></div></div>'''
     c1 = columns([(c, [(d.roic.get(c), b.pct(d.roic.get(c)), "var(--ink)", b.pct(d.roic.get(c)), f"{c} 的 ROIC")]) for c in cols], ref=(d.req, f"你要求的 {b.pct(d.req)}"))
     big = max(abs(x) for c in cols for x in (d.nop[c], d.avg.get(c) or 0)) * u.k / 1e8
     yi = lambda x: "–" if x is None else f"{x * u.k / 1e8:,.{0 if big >= 100 else 1 if big >= 5 else 2}f}".replace("-", "−")
@@ -507,30 +503,6 @@ def sec_roic(d, peers=()):
         big = f'<p class="big">{b.yuan(i["r"] * 100)}<small>元</small></p><p>每多投入 100 元，一年多賺的錢。多投入 {u(i["dc"])}，{"多" if i["dn"] >= 0 else "少"}賺 {u(abs(i["dn"]))}。</p>' if i["big"] and i["r"] is not None else \
               f'<p class="big">{b.signed(i["up"])}</p><p>稅後營業利益的變化。投入資本只變動 {u(i["dc"])}，不到兩成，不算比例。</p>'
         inc.append(f'<div class="fact"><h3>{escape(t)}</h3>{big}</div>')
-    parts = ""
-    names = [("應收帳款", 1), ("存貨", 1), ("廠房設備", 1), ("商譽和無形資產", 1), ("租賃資產", 1), ("應付帳款", -1)]
-    pair = [c for c in (PREV, TTM) if c in d.ic and c in d.core]
-    if pair:
-        rows = [(n, [g(n, c) * k for c in pair]) for n, k in names] + [("其他，加減後", [d.ic[c] - d.core[c] for c in pair])]
-        rows.sort(key=lambda r: -r[1][-1])
-        flat = [v for _, vs in rows for v in vs]
-        top, low = max([0, *flat]), min([0, *flat])
-        k = 100 / ((top - low) or 1)
-        z = -low * k
-        side = [max([wide(u.num(vs[-1])) for _, vs in rows if (vs[-1] < 0) == neg], default=0) + .7 for neg in (False, True)]
-        body = ""
-        for n, vs in rows:
-            bars = ""
-            for i, (c, v) in enumerate(zip(pair, vs)):
-                w, y, now = abs(v) * k, 17 * i if len(pair) > 1 else 9, c == TTM
-                x = z if v >= 0 else z - w
-                bars += f'<i class="{"neg" if v < 0 else ""}" style="left:{x:.2f}%;width:{w:.2f}%;top:{y}px;background:{"var(--ink)" if now else "var(--gray)"}"></i>'
-                if now:
-                    bars += f'<b style="top:{y}px;{f"left:calc({x + w:.2f}% + 7px)" if v >= 0 else f"right:calc({100 - x:.2f}% + 7px)"}">{u.num(v)}</b>'
-            t = "，".join(f"{c} {u(v)}" for c, v in zip(pair, vs))
-            body += f'<span>{escape(n)}</span><span class="r hit" style="--z:{z:.2f}%;margin:0 {side[0]:.1f}em 0 {side[1]:.1f}em" {tip(n, t)}>{bars}</span>'
-        leg = legend([({PREV: f"{PREV}底", TTM: "現在"}[c], "var(--ink)" if c == TTM else "var(--gray)") for c in pair])
-        parts = f'<div><h3>分母裡有什麼：{u(d.ic[TTM])}</h3>{leg}<div class="hb">{body}</div></div>'
     line = [("分子：稅後營業利益", [u.num(d.nop[c]) for c in cols]), ("分母：平均投入資本", [u.num(d.avg.get(c)) for c in cols]),
             ("ROIC", [b.pct(d.roic.get(c)) for c in cols]), ("每收 100 元留下", [f"{keep(c):.0f} 元" for c in cols]),
             ("每 1 元資本做", [f"{turn(c):.1f} 元" if turn(c) else "–" for c in cols]),
@@ -545,45 +517,79 @@ def sec_roic(d, peers=()):
     raw += f'<p class="go"><a href="{escape(file, quote=True)}">打開官方的財報原檔核對</a></p>' if file.startswith("https://") else ""
     if not any(c in d.roic for c in cols):
         c1 = '<p class="read">每一年的平均投入資本都是負的，沒有分母可以除，ROIC 算不出來。通常是客戶先付錢，或帳上大多是現金。</p>'
-    return f'''<section id="s2">{head(d, "ROIC", "ROIC：投入的錢賺回多少")}{eq}
+    return f'''<section id="s2">{head(d, "ROIC", "ROIC：投入的錢賺回多少")}
 <div class="two"><div><h3>ROIC 每年的變化</h3>{c1}</div><div><h3>分子和分母（億{u.cur}）</h3>{legend([("分子：稅後營業利益", "var(--cool)"), ("分母：平均投入資本", "var(--gray)")])}{c2}</div></div>
-{f'<div class="two">{"".join(inc)}</div>' if inc else ""}{rank(d, peers)}{parts}<div><h3>看這些數字要知道</h3>{note}</div>{extras(d, "ROIC", "原始數字", "看這些數字要知道")}
-<div>{fold("分子和分母每年的數字", calc)}{fold(f"原始數字（{d.doc.front.get('單位', '')}）", raw, "raw")}</div></section>'''
+{f'<div class="two">{"".join(inc)}</div>' if inc else ""}{extras(d, "ROIC", "原始數字", "看這些數字要知道")}
+<div>{fold("看這些數字要知道", note) if note else ""}{fold("分子和分母每年的數字", calc)}{fold(f"原始數字（{d.doc.front.get('單位', '')}）", raw, "raw")}</div></section>'''
 
 
-# ---------- 3 商業本質 ----------
+def trio(facts):
+    """並排的大數字。facts：[(數字, 說明)]"""
+    return '<div class="two" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">' + "".join(f'<div class="fact"><p class="big" style="font-size:36px">{v}</p><p>{inl(t)}</p></div>' for v, t in facts) + "</div>"
+
+
+# ---------- 商業本質：問答照它在回答哪一塊，分開放 ----------
+ASK = {"now": ("誰付錢，為什麼付", "營收為什麼變", "一次性的錢"), "own": ("說到做到沒", "賺到的錢歸誰")}   # 其他的都算「能賺多久」
+
+
+def answers(d, part):
+    """這一塊要答的幾題。還沒查的只列題目。"""
+    three = [(list(r.values()) + ["", "", ""])[:3] for r in d.doc.get("商業本質", "問答")["rows"]]
+    taken = {q for qs in ASK.values() for q in qs}
+    three = [x for x in three if (x[0] in ASK[part] if part in ASK else x[0] not in taken)]
+    done = "".join(f'<div><h3>{escape(q)} {tag(e)}</h3><p>{inl(a)}</p></div>' for q, a, e in three if a not in ("", b.TODO))
+    lack = [q for q, a, _ in three if a in ("", b.TODO)]
+    lack = f'<p class="sub">還沒查：{escape("、".join(lack))}。</p>' if lack and done else ""
+    return (f'<div class="qa">{done}</div>' if done else "") + lack
+
+
+def first(d, q):
+    """問答裡這一題的第一句。"""
+    a = next((list(r.values())[1] for r in d.doc.get("商業本質", "問答")["rows"] if list(r.values())[0] == q), "")
+    return "" if a in ("", b.TODO) else re.split(r"(?<=。)", re.sub(r" ?((?:\[\d+\])+)", "", a))[0].rstrip("。")
+
+
 def sec_biz(d):
-    doc, g, u = d.doc, d.g, d.u
-    rev, gp, rd, sg, ot, op = (g(k, TTM) for k in ("營收", "毛利", "研發", "銷售和管理", "其他營業費用", "營業利益"))
-    seg = ""
-    if None not in (rev, gp, sg, op):
-        apart = rd is not None or ot is not None  # 兩個都沒有：研發查不到，跟其他費用合起來倒推
-        cost = [("成本", rev - gp, "var(--gray2)", "var(--panel)"), ("研發", rd or 0, "var(--gray)", "var(--ink)"), ("銷售和管理", sg, "var(--track)", "var(--ink)"),
-                ("其他費用" if apart else "研發和其他費用", (ot or 0) if apart else gp - sg - op, "var(--line)", "var(--ink)")]
-        if op >= 0:
-            cost.append(("營業利益", op, "var(--cool)", "var(--on)"))
-        cost = [c for c in cost if c[1] > 0]
-        tot = sum(c[1] for c in cost)
-        bars = "".join(f'<span class="hit" style="flex:{v / tot:.4f};background:{c};color:{t}" {tip(f"{v / rev * 100:.1f} 元", n)}>{f"{v / rev * 100:.0f}" if v / tot >= .05 else ""}</span>' for n, v, c, t in cost)
-        leg = legend([(n if v / tot >= .05 else f"{n} {v / rev * 100:.0f}", c) for n, v, c, _ in cost])
-        title = "每收 100 元，錢去了哪裡（近四季）" if op >= 0 else f"每收 100 元，要花掉 {tot / rev * 100:.0f} 元（近四季）"
-        seg = f'<div><h3>{title}</h3>{leg}<div class="seg">{bars}</div></div>'
-    three = [(list(r.values()) + ["", "", ""])[:3] for r in doc.get("商業本質", "問答")["rows"]]
-    qa = "".join(f'<div><h3>{escape(q)} {tag(e)}</h3><p>{inl(a)}</p></div>' for q, a, e in three if a not in ("", "還沒查"))
-    lack = [q for q, a, _ in three if a in ("", "還沒查")]
-    lack = f'<p class="sub">還沒查：{escape("、".join(lack))}。</p>' if lack else ""
-    rows = []
-    for r in doc.get("商業本質", "錢從哪個事業來")["rows"]:
+    """錢從哪裡來。"""
+    u, rows = d.u, []
+    for r in d.doc.get("商業本質", "錢從哪個事業來")["rows"]:
         v = list(r.values())
-        a, c = b.num(v[1]), b.num(v[2])
-        rows.append((v[0], a, c))
+        rows.append((v[0], b.num(v[1]), b.num(v[2])))
     tot = sum(r[1] or 0 for r in rows)
-    biz = ""
+    biz, say = "", first(d, "誰付錢，為什麼付")
     if tot:
         body = "".join(f"<tr><td>{escape(n)}</td><td>{u.num(a)}</td><td>{b.pct(a / tot) if a else '–'}</td><td>{u.num(c)}</td><td>{b.pct(c / a) if a and c is not None else '–'}</td></tr>" for n, a, c in rows)
-        biz = f'<div><h3>錢從哪個事業來</h3><div class="tbl"><table class="nums"><thead><tr><th>事業</th><th>營收</th><th>占比</th><th>營業利益</th><th>利益率</th></tr></thead><tbody>{body}</tbody></table></div><div class="sub" style="margin-top:10px">{paras(doc.get("商業本質", "錢從哪個事業來"))}</div></div>'
+        biz = f'<div><h3>錢從哪個事業來</h3><div class="tbl"><table class="nums"><thead><tr><th>事業</th><th>營收</th><th>占比</th><th>營業利益</th><th>利益率</th></tr></thead><tbody>{body}</tbody></table></div><div class="sub" style="margin-top:10px">{paras(d.doc.get("商業本質", "錢從哪個事業來"))}</div></div>'
+        big = max(rows, key=lambda r: r[1] or 0)
+        rich = max(rows, key=lambda r: r[2] if r[2] is not None else -9e99)
+        say = f"營收最大的一塊是{escape(big[0])}，占 {b.pct(big[1] / tot)}" + (f"；賺最多的是{escape(rich[0])}" if rich[2] is not None and rich[2] > 0 and rich[0] != big[0] else "，賺最多的也是它" if rich[2] is not None and rich[2] > 0 and len(rows) > 1 else "")
+    body = answers(d, "now") + biz
+    return f'<section id="biz"><div><p class="name">錢從哪裡來</p><h2>{say or "誰付錢，為什麼付"}</h2></div>{body}</section>' if body else ""
+
+
+def held(d, model):
+    """守住了沒：最差的一年、毛利率前後、照現在的步調走下去。"""
+    out = []
+    low = min((c for c in d.fy if c in d.roic), key=lambda c: d.roic[c], default=None)
+    if low:
+        out.append((b.pct(d.roic[low]), f"五年裡最低的 ROIC，在 {low}"))
+    for k, name in (("毛利", "毛利率"), ("營業利益", "營業利益率")):
+        got = [(c, d.g(k, c) / d.g("營收", c)) for c in d.show if d.g(k, c) is not None and d.g("營收", c)]
+        if len(got) > 1:
+            (a, x), (z, y) = got[0], got[-1]
+            out.append((f"{b.pct(x)} → {b.pct(y)}", f"{name}，{a} 到{'' if z == TTM else ' '}{z}。同業搶得兇，多半先掉這個"))
+            break
+    if model:
+        o = model.base[model.by]
+        out.append((model.val(o[-1]), f"什麼都不變，{model.what().strip()}。{'比現在低，靠新的東西才撐得住' if o[-1] < o[0] - model.tiny else '跟現在差不多' if abs(o[-1] - o[0]) <= model.tiny else '比現在高，前提是現在的步調撐得住'}"))
+    return trio(out) if out else ""
+
+
+def sec_last(d, model=None, peers=()):
+    """能賺多久。"""
+    doc, u = d.doc, d.u
     pr = doc.get("商業本質", "跟誰比")
-    peers = ""
+    peers_ = ""
     if pr["rows"]:
         out = []
         for r in pr["rows"]:
@@ -592,12 +598,27 @@ def sec_biz(d):
             if v is not None:
                 r["營收"] = u.num(v)
             out.append(r)
-        peers = f'<div><h3>跟誰比</h3>{grid(out, "stack")}<div class="sub" style="margin-top:10px">{paras(pr)}</div></div>'
-    kind = doc.front.get("類型")
-    kind = f'<div><h3>類型</h3><p class="type read">{escape(kind)}</p></div>' if kind else ""
-    qa = f'<div class="qa">{qa}</div>' if qa else ""
-    body = f'{kind}{seg}{qa}{lack if qa else ""}{biz}{peers}{extras(d, "商業本質", "問答", "錢從哪個事業來", "跟誰比")}'
-    return f'<section id="s3">{head(d, "商業本質")}{body}</section>' if body else ""
+        peers_ = f'<div><h3>跟誰比</h3>{grid(out, "stack")}<div class="sub" style="margin-top:10px">{paras(pr)}</div></div>'
+    kind = f'<p class="sub" style="margin-top:6px">{escape(doc.front["類型"])}</p>' if doc.front.get("類型") else ""
+    body = f'{held(d, model)}{answers(d, "last")}{rank(d, peers)}{peers_}{extras(d, "商業本質", "問答", "錢從哪個事業來", "跟誰比")}'
+    say = doc.finding.get("商業本質") or first(d, "為什麼搶不走")
+    return f'<section id="s3"><div><p class="name">別人為什麼搶不走</p><h2>{inl(say) if say else "還沒查"}</h2>{kind}</div>{body}</section>' if body else ""
+
+
+def sec_own(d):
+    """最後歸誰。"""
+    import money
+    import money_page
+    f, say = money.flows(d), first(d, "賺到的錢歸誰") or "還沒查"
+    if f and f["ocf"] > 0:
+        one = lambda v: money.coin(v / f["ocf"] * 100)
+        say = f"本業每收到 100 元現金，{one(f['put'])} 元再放進生意，{one(f['back'])} 元還給股東"
+    elif f:
+        say = "本業還在燒現金，靠借錢或股東補"
+    n = d.dilute
+    many = "" if n is None else f'<p class="read">稀釋股數（把員工認股也算進去）從 {next(c for c in d.fy if d.g("稀釋股數", c))} 到現在{"差不多" if abs(n) < .005 else f"多了 {b.pct(n, 1)}，每一股分到的變少" if n > 0 else f"少了 {b.pct(-n, 1)}，每一股分到的變多"}。</p>'
+    body = money_page.cash(d) + many + answers(d, "own")
+    return f'<section id="own"><div><p class="name">管理層怎麼用錢</p><h2>{escape(say)}</h2></div>{body}</section>' if body else ""
 
 
 # ---------- 4 因果 ----------
@@ -683,30 +704,33 @@ def loop(rows):
     return next((p for p in (walk([a]) for a in nxt) if p), None)
 
 
-def sec_cause(d, model=None):
-    from causal import PARTS
-    rows, more = d.doc.get("因果")["rows"], extras(d, "因果", "最重要的一圈", *PARTS)
-    if not rows and not more and not model:
-        return ""
+def proofs(rows):
     out = []
     for r in rows:
         neg = r.get("方向") in ("−", "-", "－")
         out.append(f'<div class="cause"><b>{escape(r.get("原因", ""))} ↑ → {escape(r.get("推動", ""))} {"↓" if neg else "↑"}</b><p>{inl(r.get("為什麼", ""))}</p><span class="when">{escape(r.get("多久反映", ""))}{"後反映" if re.match(r"[0-9幾]", r.get("多久反映", "")) else ""}</span><span>{tag(r.get("證據"))}</span></div>')
-    if model and model.ok:
-        import causal_page
-        return causal_page.section(model, head(d, "因果"), "".join(out), paras(d.doc.get("因果", "最重要的一圈")), more)
-    lp = loop(rows)
+    return "".join(out)
+
+
+def sec_cause(d):
+    """沒有模型的公司：照因果表畫。"""
+    from causal import OTHER, PARTS
+    rows, more = d.doc.get("因果")["rows"], extras(d, "因果", "最重要的一圈", *(x for x in PARTS if x != OTHER))  # 別種解釋照表列出來
+    if not rows and not more:
+        return ""
+    lp, text = loop(rows), d.doc.get("因果", "最重要的一圈")
     ring = ""
     if lp:
-        ring = "<div><h3>會自己加速的一圈</h3><div class=\"loop\">" + "<i>→</i>".join(f"<span>{escape(x)}</span>" for x in lp) + f"<i>→ 回到{escape(lp[0])}</i></div>" + f'<div style="margin-top:14px">{paras(d.doc.get("因果", "最重要的一圈"))}</div></div>'
-    elif d.doc.get("因果", "最重要的一圈")["text"]:
-        ring = f'<div><h3>最重要的一圈</h3>{paras(d.doc.get("因果", "最重要的一圈"))}</div>'
-    lst = f'<div>{"".join(out)}</div>' if out else ""
+        ring = "<div><h3>會自己加速的一圈</h3><div class=\"loop\">" + "<i>→</i>".join(f"<span>{escape(x)}</span>" for x in lp) + f"<i>→ 回到{escape(lp[0])}</i></div>" + f'<div style="margin-top:14px">{paras(text)}</div></div>'
+    elif text["text"]:
+        ring = f'<div><h3>最重要的一圈</h3>{paras(text)}</div>'
+    lst = f'<div>{proofs(rows)}</div>' if rows else ""
     return f'<section id="s4">{head(d, "因果")}{graph(rows)}{lst}{ring}{more}</section>'
 
 
 # ---------- 5 看不準的地方 ----------
-def sec_unknown(d):
+def unknown(d):
+    """影響最大的幾件事，和現在還不知道的。"""
     fs, u, more = d.factors(), d.u, extras(d, "看不準的地方")
     if not fs and not more:
         return ""
@@ -714,7 +738,7 @@ def sec_unknown(d):
     lo = max([abs(f["lo"] or 0) for f in fs] + [.01])
     hi = max([abs(f["hi"] or 0) for f in fs] + [.01])
     k, z = 100 / (lo + hi), lo / (lo + hi) * 100
-    out = []
+    out, few = [], 3
     for f in fs:
         bar = ""
         if f["lo"] is not None or f["hi"] is not None:
@@ -738,20 +762,32 @@ def sec_unknown(d):
     score = "還算不出來" if r is None else f"不確定性 {r} 分（1 最好猜，4 最難猜）。五年內營業利益率從 {b.pct(d.m_lo)} 到 {b.pct(d.m_hi)}，差 {d.spread:.0f} 點。"
     txt = paras(d.doc.get("看不準的地方"))
     bar = "下面的長條是：這件事變壞或變好，五年後的公司價值會比「中」情境差多少。" if drawn else ""
-    intro = f'<div class="read"><p>{score}{bar}</p><div class="sub" style="margin-top:8px">{txt}</div></div>' if d.cols else ""
+    intro = f'<div class="read"><h3>現在還不知道的事</h3><p>{score}{bar}</p><div class="sub" style="margin-top:8px">{txt}</div></div>' if d.cols else ""
     key = legend([("往壞", "var(--hot)"), ("往好", "var(--cool)")]) if drawn else ""
-    lst = f'<div>{key}{"".join(out)}</div>' if out else ""
-    return f'<section id="s5">{head(d, "看不準的地方")}{intro}{lst}{more}</section>'
+    rest = fold(f"另外 {len(out) - few} 件：{'、'.join(f['name'] for f in fs[few:])}", "".join(out[few:])) if len(out) > few + 1 else "".join(out[few:])
+    lst = f'<div>{key}{"".join(out[:few])}{rest}</div>' if out else ""
+    return f'{intro}{lst}{more}'
+
+
+def sec_doubt(d, model):
+    """哪裡可能看錯：先查哪一件、別種解釋、還不知道的事、審核。"""
+    if not model:
+        body = unknown(d)
+    else:
+        import causal_page as c
+        from causal import PARTS
+        body = c.trusted(model, d) + c.funnel(model) + c.lookup(model) + c.rivals(model) + unknown(d) + c.tested(model) + c.folds(model, proofs(d.doc.get("因果")["rows"]))
+    return f'<section id="s5">{head(d, "看不準的地方", "哪裡可能看錯")}{body}</section>' if body else ""
 
 
 # ---------- 6 股價和市場 ----------
 def sec_price(d, s):
     doc, u = d.doc, d.u
     if not s["cap"]:
-        return ""
+        return f'<section id="s6">{head(d, "股價和市場") if doc.finding.get("股價和市場") else "<h2>還不知道</h2>"}<p class="read">股價和股數還沒查，所以算不出市場相信什麼。公司好不好，跟現在的價格划不划算，是兩件事；這一塊補上之前，不要拿前面的結論當成值得買。</p></section>'
     facts = [(f"{s['price']:,.2f}", f"股價，{doc.lookup('股價和市場', '市場資料', '股價') and next((list(r.values()) + ['', ''])[2] for r in doc.get('股價和市場', '市場資料')['rows'] if list(r.values())[0] == '股價')}"),
              (u.num(s["cap"]), f"市值（{u.cur}）"), (u.num(s.get("ev")), "本業值多少：市值扣掉淨現金和持股")]
-    top = '<div class="two" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">' + "".join(f'<div class="fact"><p class="big" style="font-size:36px">{v}</p><p>{inl(t)}</p></div>' for v, t in facts) + "</div>"
+    top = trio(facts)
     # 同規模公司的歷史
     base = ""
     if s["odds"] is not None and s["implied"] is not None:
@@ -821,26 +857,35 @@ def sec_price(d, s):
 
 
 # ---------- 7 到 9 ----------
-def sec_rest(d, s, err, warn, name, sig, model=None):
+def sec_next(d, model=None):
     import causal_page
     from causal import WATCHING
     doc = d.doc
     rows = doc.get("接下來看什麼")["rows"]
     keep = [k for k in (rows[0] if rows else ()) if any(r[k] not in ("", "還沒寫", b.TODO) for r in rows)]  # 整欄都還沒寫的，頁面上不佔位置
-    nxt = grid([{k: r[k] for k in keep} for r in rows], "stack") + paras(doc.get("接下來看什麼")) + extras(d, "接下來看什麼", WATCHING)
+    nxt = grid([{k: r[k] for k in keep} for r in rows], "stack") + paras(doc.get("接下來看什麼")) + extras(d, "接下來看什麼", *([WATCHING] if model else []))
     if nxt and d.scen:
-        nxt = '<p class="read">「就算錯」指的是上面的「中」情境錯了。</p>' + nxt
-    if model and model.ok:
+        nxt = '<p class="read">「就算錯」指的是三種情境裡的「中」錯了。</p>' + nxt
+    if model:
         nxt = causal_page.watch(model) + (f"<div><h3>會到期的判斷</h3>{nxt}</div>" if nxt else "")
-    watch = f'<section id="s7">{head(d, "接下來看什麼")}{nxt}</section>' if nxt else ""
-    # 範本以外的整節：一小節一個可以打開的段落
-    for sec, subs in doc.sec.items():
+    return f'<section id="s7">{head(d, "接下來看什麼")}{nxt}</section>' if nxt else ""
+
+
+def sec_more(d):
+    """範本以外的整節：一小節一個可以打開的段落。"""
+    out = ""
+    for sec, subs in d.doc.sec.items():
         if sec in KNOWN:
             continue
         body = "".join(fold(n, t) if n else t for n, x in subs.items() for t in [md(x["raw"])] if t)
-        watch += f'<section class="more" id="{escape(sec, quote=True)}">{head(d, sec)}<div>{body}</div></section>' if body else ""
+        out += f'<section class="more" id="{escape(sec, quote=True)}">{head(d, sec)}<div>{body}</div></section>' if body else ""
+    return out
+
+
+def sec_rest(d, s, err, warn, name, sig):
+    doc = d.doc
     mine = "".join(f'<div><h3>{escape(q)}</h3><p>{inl(a) or "還沒寫"}</p></div>' for q, a in ((list(r.values()) + [""])[:2] for r in doc.get("你的看法")["rows"]))
-    mine = f'<section id="s8">{head(d, "你的看法", "你的看法")}<div class="qa">{mine}</div><p class="sub">寫在 {escape(name)} 的第 8 節，再跑一次 build.py，這裡就會更新。</p></section>'
+    mine = f'<section id="s8">{head(d, "你的看法", "你的看法")}<div class="qa">{mine}</div><p class="sub">寫在 {escape(name)} 的「你的看法」，再跑一次 build.py，這裡就會更新。</p></section>'
     src = "".join(f'<li id="ref{m[1]}" value="{m[1]}">{inl(m[2])}</li>' for m in (re.match(r"(\d+)\. *(.*)", t) for t in doc.get("來源")["text"]) if m)
     fill = b.needs(d)
     ok = sum(x[1] for x in fill)
@@ -849,7 +894,7 @@ def sec_rest(d, s, err, warn, name, sig, model=None):
     rule = grid([{"項目": a["name"], "怎麼算": r} for a, r in zip(s["items"], RULES)], "stack")
     rule = f'<div>{fold("十項怎麼算", rule)}</div>' if s["rated"] else ""
     src = f'<ol class="src">{src}</ol>' if src else '<p class="read">還沒有來源。</p>'
-    return watch + mine + f'''<section id="s9">{head(d, "來源")}{src}
+    return mine + f'''<section id="s9">{head(d, "來源")}{src}
 <div><h3>該寫的有沒有寫：{ok}／{len(fill)}</h3><p class="sub" style="margin-bottom:12px">只看有沒有寫，不看寫得好不好。</p><div class="done">{chips}</div>{f"<ul>{notes}</ul>" if notes else ""}</div>
 {rule}<p class="foot">這一頁由 {escape(name)} 產生，內容指紋 {sig}。要改請改 {escape(name)}，不要改這一頁。</p></section>'''
 
@@ -869,24 +914,63 @@ RULES = [
 ]
 
 
+PARTS = (("cause", "因果和推論", "什麼會讓它變好或變壞，推下去會怎樣"), ("now", "現在賺不賺", "投入的錢一年賺回多少，錢從誰那裡來"), ("last", "能賺多久", "別人為什麼搶不走，靠誰活，往哪裡長"),
+         ("own", "最後歸誰", "管理層怎麼用錢，賺到的有沒有回到股東手上"), ("price", "市場相信什麼", "照現在的股價，公司要做到多少才值得"))
+
+
+def part(key, cards):
+    """一塊：一個大標題，底下幾張卡片。cards：[(位置, 名稱, 內容)]"""
+    cards = [c for c in cards if c[2]]
+    if not cards:
+        return ""
+    name, say = next((n, t) for k, n, t in PARTS if k == key)
+    links = "<nav aria-label=\"這一塊有什麼\">" + "".join(f'<a href="#{i}">{t}</a>' for i, t, _ in cards) + "</nav>" if len(cards) > 1 else ""
+    return f'<header class="grp" id="g-{key}"><h2>{name}</h2><p>{say}</p>{links}</header>' + "".join(h for *_, h in cards)
+
+
+def strip(d, s, model):
+    """總結下面的一排：五塊各一個數字、一句結論，點了跳過去。"""
+    import money
+    find, f, n = d.doc.finding, money.flows(d), s.get("implied")
+    say = lambda t: escape(b.clean(re.sub(r"[，、；]?第 [1-9] 節|（第 [1-9] 節）| ?(?:\[\d+\])+", "", t or "還沒查")))
+    if model:
+        a, z = model.base[model.by][0], model.base[model.by][-1]
+        path = f"{b.pct(a)} → {b.pct(z)}" if model.by == "ROIC" else re.sub(r" ?[^\d.,−]+$", "", model.val(a)) + " → " + model.val(z)
+    good = f and f["ocf"] > 0
+    cells = {
+        "cause": (path if model else "", f"什麼都不變，{model.what().strip()}" if model else "還沒有算得動的模型", find.get("因果")),
+        "now": (b.pct(d.roic.get(d.show[-1])) if d.show else "", f"ROIC，{d.show[-1]}" if d.show else "ROIC 還算不出來", find.get("ROIC")),
+        "last": (b.pct(d.worst) if d.worst is not None else "", "五年裡最低的 ROIC" if d.worst is not None else "ROIC 還算不出來", find.get("商業本質") or first(d, "為什麼搶不走")),
+        "own": (money.coin(f["back"] / f["ocf"] * 100) + " 元" if good else "燒現金" if f else "", "本業每收 100 元現金，還給股東的" if good else "這幾年本業的現金" if f else "還沒有現金流的數字", first(d, "賺到的錢歸誰")),
+        "price": (("變少也行" if n < 0 else b.rate(n)) if n is not None else "", "股價要求本業利益十年平均每年成長" if n is not None else "本業還在虧，算不出來" if s["cap"] else "還沒有股價", find.get("股價和市場")),
+    }
+    none = not any(c[0] for c in cells.values())  # 一個數字都沒有的，就不要放一排空格
+    return '<section><div class="dims">' + "".join(f'<a class="dim" href="#g-{k}"><b>{name}</b>{"" if none else f"<strong>{escape(cells[k][0]) or "–"}</strong>"}<small>{escape(cells[k][1])}</small><p>{say(cells[k][2])}</p></a>' for k, name, _ in PARTS) + "</div></section>"
+
+
 def render(d, s, err, warn, name, sig, v, peers=(), model=None):
     """v 是 metrics.values() 算好的數字，peers 是同產業的 ROIC。"""
-    f, rated = d.doc.front, s["rated"]
+    import causal
+    import causal_page
+    import money_page
+    f, rated, model = d.doc.front, s["rated"], model if model and model.ok else None
     title = " ".join(x for x in dict.fromkeys((f.get("中文名"), f.get("公司"))) if x) or name
     top = sec_total(d, s, warn) + (f"<section>{al}</section>" if (al := warn_list(d, v)) else "") if rated else sec_top(d, s, v)
-    body = top + sec_roic(d, peers) + sec_biz(d) + sec_cause(d, model) + sec_unknown(d) + sec_price(d, s) + sec_rest(d, s, err, warn, name, sig, model)
-    nav = [(f"s{i}", t) for i, t in ((2, "ROIC"), (3, "商業本質"), (4, "因果"), (5, "看不準的地方"), (6, "股價和市場"), (7, "接下來看什麼"))]
-    nav += [(x, x.split("（")[0][:10]) for x in d.doc.sec if x not in KNOWN] + [("s8", "你的看法"), ("s9", "來源")]
+    piles, js = money_page.piles(d)
+    how, play = causal_page.how(model, d, head(d, "因果")) if model else (sec_cause(d), "")
+    after = causal_page.after(model, d, paras(d.doc.get("因果", "最重要的一圈")), extras(d, "因果", "最重要的一圈", *causal.PARTS)) if model else ""
+    blocks = {"cause": [("money", "兩堆錢", piles), ("s4", "錢是怎麼來的", how), ("after", "推下去會怎樣", after), ("s5", "哪裡可能看錯", sec_doubt(d, model)), ("s7", "接下來看什麼", sec_next(d, model))],
+              "now": [("s2", "ROIC", sec_roic(d)), ("biz", "錢從哪裡來", sec_biz(d))], "last": [("s3", "別人為什麼搶不走", sec_last(d, model, peers))],
+              "own": [("own", "管理層怎麼用錢", sec_own(d))], "price": [("s6", "股價和市場", sec_price(d, s))]}
+    body = top + strip(d, s, model) + "".join(part(k, blocks[k]) for k, *_ in PARTS) + sec_more(d) + sec_rest(d, s, err, warn, name, sig)
+    nav = [(f"g-{k}", t) for k, t, _ in PARTS] + [(x, x.split("（")[0][:10]) for x in d.doc.sec if x not in KNOWN] + [("s8", "你的看法"), ("s9", "來源")]
     nav = "".join(f'<a href="#{i}">{escape(t)}</a>' for i, t in nav if f'id="{escape(i, quote=True)}"' in body)
-    more = ""
-    if model and model.ok:
-        import causal_page
-        more = causal_page.CSS
+    more = money_page.CSS + (causal_page.CSS if model else "")
     who = escape(f.get("公司") or name) if rated else escape(f.get("中文名") or f.get("公司") or name)
     mark = f'　{s["grade"]}　{s["total"]} 分' if rated else ""
     return f'''<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>{escape(title)} {"評分表" if rated else "公司頁"}</title><style>{CSS}{more}</style></head><body>
 <nav class="nav" aria-label="章節"><div><a href="{d.up}index.html">← 全部公司</a><a href="#s1" style="opacity:1"><b>{who}{mark}</b></a>{nav}<a href="{ask(d, f.get("中文名") or f.get("公司") or name)}">查數字</a></div></nav>
-<main>{body}</main><div id="tip" role="status"></div><script>{JS}</script></body></html>
+<main>{body}</main><div id="tip" role="status"></div><script>{JS}{js}{play}</script></body></html>
 '''
